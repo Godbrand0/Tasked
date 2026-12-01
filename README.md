@@ -451,7 +451,7 @@ SMTP_FROM=
 # Signs the "confirm your email" link (server-only, any long random string). Falls back to
 # GAS_DRIP_SECRET if unset. New-task alert emails go only to a confirmed address, so without
 # a secret here or there nobody can confirm and those emails are not sent (in-app alerts still are).
-# Also run supabase/migrations/0019 (enum values, on their own) then 0020.
+# Also run supabase/migrations/0022 (enum values, on their own) then 0023.
 EMAIL_VERIFY_SECRET=
 # Optional: WebSocket RPC for Mezo, if Privy asks for one for the custom chain
 NEXT_PUBLIC_MEZO_WS_URL=

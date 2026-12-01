@@ -43,7 +43,7 @@ export default function RegisterPage() {
 function RegisterPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { connected, isRegistered, address, refetchNativeBalance, connect, register: registerWallet } = useWallet();
+  const { connected, isRegistered, address, refetchNativeBalance, connect, register: registerWallet, session } = useWallet();
 
   const [step, setStep] = useState<Step>(connected ? "identity" : "wallet");
   const [role, setRole] = useState<UserRole | null>(null);
@@ -54,13 +54,21 @@ function RegisterPageInner() {
   const [googleAvatar, setGoogleAvatar] = useState("");
   const [googleError, setGoogleError] = useState("");
   const [gasGrant, setGasGrant] = useState("");
+  // Signed proof of the Google/email identity; /api/profile only stores google_* from it.
+  const [linkProof, setLinkProof] = useState("");
   const { ready: privyReady, authenticated: privyAuthed, user: privyUser, getAccessToken } = usePrivy();
   // Email-only logins get no gas top-up (a throwaway email is free to fake), but
   // linking a Google account earns one — see /api/identity/me.
   const [canLinkGoogleForGas, setCanLinkGoogleForGas] = useState(false);
   const [linkError, setLinkError] = useState("");
   const { linkGoogle } = useLinkAccount({
-    onError: (err) => setLinkError(`Couldn't link Google (${String(err).replace(/_/g, " ")}). Try again, or add a little BTC to your wallet instead.`),
+    onError: (err) => {
+      const code = String(err);
+      if (code === "oauth_user_denied" || code === "exited_link_flow") return;
+      setLinkError(code === "linked_to_another_user"
+        ? "That Google account already has its own Taskify login, so it can't be added to this wallet. Use a different Google account, or sign out and use “Sign in with Google”."
+        : `Couldn't link Google (${code.replace(/_/g, " ")}). Try again.`);
+    },
   });
   // Changes when an account is linked, so the identity below is re-read (Google now wins).
   const linkedAccountCount = privyUser?.linkedAccounts?.length ?? 0;
@@ -99,13 +107,14 @@ function RegisterPageInner() {
           body: JSON.stringify({ address }),
         });
         if (!res.ok) return;
-        const data: { identity: { email: string; name: string } | null; gasGrant: string | null; canClaimGasByLinkingGoogle?: boolean } = await res.json();
+        const data: { identity: { email: string; name: string } | null; gasGrant: string | null; linkProof?: string | null; canClaimGasByLinkingGoogle?: boolean } = await res.json();
         if (cancelled || !data.identity) return;
         setGoogleEmail(data.identity.email);
         setGoogleName(data.identity.name);
         setGoogleAvatar("");
         setGoogleVerified(true);
         setGasGrant(data.gasGrant ?? "");
+        setLinkProof(data.linkProof ?? "");
         setCanLinkGoogleForGas(Boolean(data.canClaimGasByLinkingGoogle) && !data.gasGrant);
       } catch (err) {
         console.error("[identity-me] failed:", err);
@@ -130,6 +139,7 @@ function RegisterPageInner() {
       // gas sponsorship is enabled. Used silently by handleRegister to top up
       // an empty wallet before the registerUser transaction.
       setGasGrant(searchParams.get("gas_grant") ?? "");
+      setLinkProof(searchParams.get("link_proof") ?? "");
       // Clean params from URL without triggering navigation
       window.history.replaceState({}, "", "/register");
     }
@@ -144,9 +154,16 @@ function RegisterPageInner() {
   const STEPS: Step[] = ["wallet", "identity", "role", "confirm"];
   const stepIdx = STEPS.indexOf(step);
 
+  // Signed in (e.g. with a wallet): link Google into the Privy login itself, so
+  // signing in with Google later reaches this same account and wallet. The
+  // identity effect above re-runs on the new linked account and fills in the
+  // Gmail, gas grant and link proof. Without a session, fall back to the
+  // standalone Google OAuth.
   function handleGoogleConnect() {
     setGoogleError("");
-    window.location.href = "/api/auth/google?return_to=%2Fregister";
+    setLinkError("");
+    if (privyAuthed) linkGoogle();
+    else window.location.href = "/api/auth/google?return_to=%2Fregister";
   }
 
   // Mezo gas is BTC — a brand-new wallet can't send registerUser until it
@@ -174,7 +191,10 @@ function RegisterPageInner() {
       // 409 = wallet isn't fresh / already topped up → it likely already has
       // gas from elsewhere; fall through and let registerUser try. Otherwise
       // surface the "get some BTC" path.
-      if (res.status !== 409) {
+      // A 409 with still no BTC means no top-up is coming, so don't make the
+      // user wait 18s for one; tell them why and show how to get gas.
+      if (res.status === 409) balance = await refetchNativeBalance();
+      if (res.status !== 409 || balance <= BigInt(0)) {
         setRegisterError(
           (data.error ?? "We couldn't finish setting up your wallet automatically.") +
             (data.reason ? ` [${data.reason}${data.detail ? `: ${data.detail}` : ""}]` : ""),
@@ -202,6 +222,15 @@ function RegisterPageInner() {
     setSubmitting(true);
     setRegisterError("");
     setNeedsGasHelp(false);
+    // Without a session that owns this wallet, the on-chain registration would
+    // go through but the profile (Gmail, name) would silently fail to save.
+    if (session !== "ok") {
+      setRegisterError(session === "unlinked"
+        ? "This wallet isn't part of the account you're signed in with. Sign out using the bar at the bottom, then sign in with this wallet."
+        : "You're not signed in. Sign in with this wallet using the bar at the bottom, then register.");
+      setSubmitting(false);
+      return;
+    }
     try {
       // First, before the gas top-up spends sponsor BTC on a wallet that
       // registration is about to reject.
@@ -209,7 +238,7 @@ function RegisterPageInner() {
       if (!(await ensureGas())) return;
       // Google's email doubles as the notification email automatically —
       // wallet-context's register() syncs it to profiles.email directly.
-      await registerWallet({ username, role, experienceLevel: Math.max(0, experienceLevel), googleEmail, googleName, googleAvatar });
+      await registerWallet({ username, role, experienceLevel: Math.max(0, experienceLevel), googleEmail, googleName, googleAvatar, linkProof });
       router.push("/dashboard");
     } catch (err) {
       setRegisterError(formatContractError(err, "Registration failed. Please try again."));
@@ -234,7 +263,7 @@ function RegisterPageInner() {
 
       <div style={{ textAlign: "center", marginBottom: 36 }}>
         <h1 style={{ fontSize: 28, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>
-          {step === "wallet" ? "Sign in or connect a wallet" : step === "identity" ? "Set up your profile" : step === "role" ? "Choose your role" : "Confirm & register"}
+          {step === "wallet" ? "Sign in or sign up" : step === "identity" ? "Set up your profile" : step === "role" ? "Choose your role" : "Confirm & register"}
         </h1>
         <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", margin: 0 }}>
           {step === "wallet" ? "Use email, Google, or a wallet you already have. You get a Mezo address that identifies you on Taskify." : step === "identity" ? "This information verifies your identity and isn't shared publicly." : step === "role" ? "Your role shapes your Taskify experience." : ""}
@@ -263,7 +292,7 @@ function RegisterPageInner() {
               Sign in with email or Google and we'll create a wallet for you, or connect one you already own. Your wallet address becomes your permanent identity on Taskify.
             </p>
             <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px", borderRadius: 12, border: "none", cursor: "pointer" }}>
-              Sign in or connect wallet →
+              Continue with email, Google or a wallet →
             </button>
           </div>
           <div style={{ fontSize: 12, color: "color-mix(in srgb, var(--text-faint) 50%, transparent)", lineHeight: 1.6 }}>
@@ -303,6 +332,11 @@ function RegisterPageInner() {
                     Required: your Google account becomes your Taskify identity. GitHub and X are optional and can be linked later from Settings.
                   </div>
                 </div>
+                {linkError && (
+                  <div style={{ fontSize: 13, color: "var(--danger)", background: "color-mix(in srgb, var(--danger) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger) 19%, transparent)", borderRadius: 8, padding: "8px 12px", width: "100%", textAlign: "center" }}>
+                    {linkError}
+                  </div>
+                )}
                 {googleError && (
                   <div style={{ fontSize: 13, color: "var(--danger)", background: "color-mix(in srgb, var(--danger) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger) 19%, transparent)", borderRadius: 8, padding: "8px 12px", width: "100%", textAlign: "center" }}>
                     {googleError}

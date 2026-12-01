@@ -2,13 +2,15 @@
 
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { useAccount, useBalance, useReadContract } from "wagmi";
-import { useCreateWallet, usePrivy } from "@privy-io/react-auth";
+import { useCreateWallet, usePrivy, useWallets } from "@privy-io/react-auth";
+import { useSetActiveWallet } from "@privy-io/wagmi";
 import { formatUnits } from "viem";
 import { CONTRACT_ADDRESSES, MUSD_DECIMALS } from "@/lib/constants";
 import { ROLE_ID, roleToString } from "@/lib/taskify";
 import { useTaskifyTx, useTaskifyUser } from "@/lib/use-taskify";
 import { assertGoogleAvailable } from "@/lib/identity";
 import type { UserRole } from "@/lib/mock";
+import { authedFetch } from "@/lib/authed-fetch";
 
 const ERC20_BALANCE_ABI = [
   {
@@ -64,11 +66,39 @@ export interface WalletState {
   totalEarned: number;
 }
 
+/** sessionStorage key for where to send the user after signing in (see signIn). */
+export const AFTER_SIGN_IN_KEY = "taskify:after-sign-in";
+/** Window event signIn() fires when the user is already signed in. */
+export const SIGN_IN_EVENT = "taskify:sign-in";
+
 interface WalletContextValue extends WalletState {
   connect: () => void;
+  /**
+   * Sign in or sign up: opens the login modal (or skips it when already signed
+   * in) and, once we know whether the account is registered, sends the user to
+   * /register or to `next` (default /dashboard). See PostSignInRedirect.
+   */
+  signIn: (next?: string) => void;
+  /** True once the on-chain registration lookup for the connected wallet has returned. */
+  registrationKnown: boolean;
   disconnect: () => void;
   /** Masked address of the wallet this login's Gmail/email is already tied to, when it isn't this one. Null when there's no conflict (or it hasn't been checked). */
   identityConflict: string | null;
+  /**
+   * Whether saves to our API will work for the connected wallet:
+   *   ok          signed in, and this wallet belongs to the login
+   *   signed_out  a wallet is connected but there's no Privy session (the
+   *               extension reconnected on its own, or the session expired);
+   *               every save fails with "Please sign in again"
+   *   unlinked    signed in, but this wallet isn't one of the login's wallets;
+   *               every save fails with "That wallet isn't linked to your login"
+   *   unknown     still loading, or nothing connected
+   */
+  session: "ok" | "signed_out" | "unlinked" | "unknown";
+  /** Sign in with the connected wallet, or link it to the current login. */
+  signInWithWallet: () => Promise<void>;
+  /** Switch the site to a wallet that already belongs to the login, if one is connected. Null when there isn't one. */
+  switchToLinkedWallet: (() => Promise<void>) | null;
   register: (data: {
     username: string;
     role: UserRole;
@@ -76,16 +106,18 @@ interface WalletContextValue extends WalletState {
     googleEmail: string;
     googleName?: string;
     googleAvatar?: string;
+    /** Signed proof of the Google/email identity, from the OAuth callback or /api/identity/me. */
+    linkProof?: string;
   }) => Promise<void>;
   /** Re-read the native BTC balance (e.g. after a gas top-up) and return it in wei. */
   refetchNativeBalance: () => Promise<bigint>;
-  linkX: (handle: string, avatar?: string) => Promise<void>;
+  linkX: (handle: string, avatar: string | undefined, linkProof: string) => Promise<void>;
   unlinkX: () => Promise<void>;
   /** Off-chain only — there's no on-chain setGithubVerified, unlike X's setXVerified. */
-  linkGithub: (handle: string, avatar?: string) => Promise<void>;
+  linkGithub: (handle: string, avatar: string | undefined, linkProof: string) => Promise<void>;
   unlinkGithub: () => Promise<void>;
   /** Off-chain only — for legacy accounts registered before Google existed. */
-  linkGoogle: (email: string, name?: string, avatar?: string) => Promise<void>;
+  linkGoogle: (email: string, name: string | undefined, avatar: string | undefined, linkProof: string) => Promise<void>;
   /** Off-chain only — dataUrl from a client-side FileReader read, capped at ~1.5MB server-side. */
   uploadAvatar: (dataUrl: string) => Promise<void>;
   removeAvatar: () => Promise<void>;
@@ -101,6 +133,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const { address, isConnected } = useAccount();
   const { login, logout, ready, authenticated, user, getAccessToken } = usePrivy();
   const { createWallet } = useCreateWallet();
+  const { wallets, ready: walletsReady } = useWallets();
+  const { setActiveWallet } = useSetActiveWallet();
   const creatingWallet = useRef(false);
   const [identityConflict, setIdentityConflict] = useState<string | null>(null);
   const { send } = useTaskifyTx();
@@ -134,7 +168,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, [ready, authenticated, address, getAccessToken]);
 
-  const { user: onchainUser, refetch: refetchUser } = useTaskifyUser(address);
+  const { user: onchainUser, refetch: refetchUser, loaded: registrationLoaded } = useTaskifyUser(address);
   // githubHandle/xHandle display info (avatar, verified flags) lives off-chain
   // in Supabase's profiles table — the contract only stores the username
   // string and a self-declared xVerified bool. Merged in below.
@@ -161,7 +195,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setDisplayName("");
       return;
     }
-    fetch(`/api/profile?address=${address}`)
+    authedFetch(`/api/profile?address=${address}`)
       .then((res) => res.json())
       .then((data: { profile?: { github_handle?: string; github_avatar_url?: string; x_handle?: string; x_avatar_url?: string; google_email?: string; google_name?: string; google_avatar_url?: string; custom_avatar_url?: string; display_name?: string } }) => {
         setGithubHandle(data.profile?.github_handle ?? "");
@@ -236,12 +270,44 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, authenticated, user?.id, hasLinkedWallet]);
 
+  function handleSignIn(next?: string) {
+    try { sessionStorage.setItem(AFTER_SIGN_IN_KEY, `${Date.now()}|${next || "/dashboard"}`); } catch { /* storage blocked: no redirect */ }
+    if (!authenticated || !isConnected) handleConnect();
+    else window.dispatchEvent(new Event(SIGN_IN_EVENT));
+  }
+
   function handleConnect() {
     if (authenticated) {
       if (!hasLinkedWallet) void ensureWallet();
       return;
     }
     login();
+  }
+
+  // See WalletContextValue.session.
+  const linkedAddresses = new Set(
+    (user?.linkedAccounts ?? [])
+      .filter((a) => a.type === "wallet" && "address" in a && typeof a.address === "string")
+      .map((a) => (a as { address: string }).address.toLowerCase()),
+  );
+  const session: WalletContextValue["session"] =
+    !ready || !isConnected || !address ? "unknown"
+    : !authenticated ? "signed_out"
+    : !user ? "unknown"
+    : linkedAddresses.has(address.toLowerCase()) ? "ok"
+    : "unlinked";
+
+  const activeConnected = wallets.find((w) => w.address.toLowerCase() === address?.toLowerCase());
+  const linkedConnected = walletsReady
+    ? wallets.find((w) => linkedAddresses.has(w.address.toLowerCase()) && w.address.toLowerCase() !== address?.toLowerCase())
+    : undefined;
+
+  async function signInWithWallet() {
+    // loginOrLink signs in with this wallet when there's no session, or links
+    // it to the current login when there is one. Either way Privy asks the
+    // wallet for a signature.
+    if (activeConnected) await activeConnected.loginOrLink();
+    else login();
   }
 
   function handleDisconnect() {
@@ -255,11 +321,25 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // read stays the source of truth for role/registration regardless of
   // whether this succeeds, so a flaky network call never blocks anything.
   function syncProfile(addr: string, fields: Record<string, unknown>) {
-    fetch("/api/profile", {
+    authedFetch("/api/profile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ address: addr, ...fields }),
     }).catch(() => {});
+  }
+
+  // Awaited version of syncProfile for account linking: the server can reject
+  // an expired link proof, and Settings needs to show that.
+  async function saveProfile(addr: string, fields: Record<string, unknown>) {
+    const res = await authedFetch("/api/profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address: addr, ...fields }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error ?? "Failed to save your profile");
+    }
   }
 
   // Calls registerUser on-chain and waits for confirmation. Throws on
@@ -272,6 +352,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     googleEmail: string;
     googleName?: string;
     googleAvatar?: string;
+    linkProof?: string;
   }) {
     if (!address) throw new Error("No wallet connected");
     // Also checked earlier by /register (before the gas top-up); repeated here
@@ -292,6 +373,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // notification email automatically instead of asking again at
       // registration. Editable/removable later from Settings.
       email: data.googleEmail || null,
+      // The server only stores google_* from this signed proof.
+      link_proof: data.linkProof || undefined,
     });
     await refetchUser();
   }
@@ -302,11 +385,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // social handle isn't worth it — and made linking fragile (it silently
   // no-op'd whenever the on-chain user row hadn't loaded yet). "X verified"
   // for display is derived from either source below, like GitHub.
-  async function linkX(handle: string, avatar?: string) {
+  async function linkX(handle: string, avatar: string | undefined, linkProof: string) {
     if (!address) return;
+    await saveProfile(address, { link_proof: linkProof });
     setXHandle(handle);
     setXAvatar(avatar ?? "");
-    syncProfile(address, { x_handle: handle, x_avatar_url: avatar || null });
   }
 
   async function unlinkX() {
@@ -320,11 +403,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // is only ever set at registration time, and stays whatever it was set to
   // then. A post-registration link is purely off-chain; "verified" status
   // for display purposes is derived below from either source.
-  async function linkGithub(handle: string, avatar?: string) {
+  async function linkGithub(handle: string, avatar: string | undefined, linkProof: string) {
     if (!address) return;
+    await saveProfile(address, { link_proof: linkProof });
     setGithubHandle(handle);
     setGithubAvatar(avatar ?? "");
-    syncProfile(address, { github_handle: handle, github_avatar_url: avatar || null });
   }
 
   async function unlinkGithub() {
@@ -337,12 +420,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Off-chain only, same as linkGithub — for accounts registered before
   // Google became the required identity, linking it after the fact from
   // Settings rather than at registration time.
-  async function linkGoogle(email: string, name?: string, avatar?: string) {
+  async function linkGoogle(email: string, name: string | undefined, avatar: string | undefined, linkProof: string) {
     if (!address) return;
+    await saveProfile(address, { link_proof: linkProof });
     setGoogleEmail(email);
     setGoogleName(name ?? "");
     setGoogleAvatar(avatar ?? "");
-    syncProfile(address, { google_email: email, google_name: name || null, google_avatar_url: avatar || null });
   }
 
   // Unlike the other link* functions this is awaited and can throw — the
@@ -350,7 +433,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // so the caller (Settings) needs a real error, not a silent no-op.
   async function uploadAvatar(dataUrl: string) {
     if (!address) return;
-    const res = await fetch("/api/profile", {
+    const res = await authedFetch("/api/profile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ address, custom_avatar_url: dataUrl }),
@@ -372,7 +455,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   async function updateDisplayName(name: string) {
     if (!address) return;
     const trimmed = name.trim();
-    const res = await fetch("/api/profile", {
+    const res = await authedFetch("/api/profile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ address, display_name: trimmed }),
@@ -422,8 +505,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     tasksCompleted: onchainUser.tasksCompleted,
     totalEarned: Number(formatUnits(onchainUser.totalEarned, MUSD_DECIMALS)),
     connect: handleConnect,
+    signIn: handleSignIn,
+    registrationKnown: Boolean(address) && registrationLoaded,
     disconnect: handleDisconnect,
     identityConflict,
+    session,
+    signInWithWallet,
+    switchToLinkedWallet: linkedConnected ? () => setActiveWallet(linkedConnected) : null,
     register,
     linkX,
     unlinkX,

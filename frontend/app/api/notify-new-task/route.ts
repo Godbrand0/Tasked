@@ -5,6 +5,7 @@ import { notify } from "@/lib/notifications";
 import { MEZO_RPC_URLS } from "@/lib/rpc";
 import { MEZO_ADDRESS, MUSD_ADDRESS, TASKIFY_ABI, TASKIFY_ADDRESS } from "@/lib/taskify";
 import { decideBroadcast, type ChainTask } from "@/lib/task-broadcast";
+import { NOT_VISIBLE, screenTask } from "@/lib/moderation";
 
 // Fired once when a self-funded task confirms on-chain: everyone who opted in to
 // that kind of new-task alert (Settings → Notifications) gets an in-app
@@ -59,6 +60,12 @@ export async function POST(req: NextRequest) {
 
   const decision = decideBroadcast(task, Date.now());
   if (!decision.ok || !task) return NextResponse.json({ notified: 0, skipped: decision.ok ? "not_found" : decision.reason });
+
+  // A task held for admin review (or removed) isn't shown on Taskify, so it
+  // mustn't be announced either. Screening here, not trusting the client, also
+  // covers a caller that skips the create page's own screening call.
+  const moderation = await screenTask(taskId);
+  if (NOT_VISIBLE.includes(moderation)) return NextResponse.json({ notified: 0, skipped: "held_for_review" });
 
   // Claim the broadcast. A second call for the same task conflicts here and sends nothing.
   const { error: claimError } = await supabaseAdmin.from("task_broadcasts").insert({ task_id: taskId });

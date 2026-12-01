@@ -11,6 +11,7 @@ import { IconSearch } from "@/components/icons";
 import { TIERS } from "@/lib/constants";
 import { useWallet } from "@/lib/wallet-context";
 import { useAllTasks, useUsersBatch, useProfilesBatch, useTasksWithCounts, mapOnChainTask } from "@/lib/use-taskify";
+import { useHiddenTaskIds, visibleTasks } from "@/lib/use-moderation";
 
 const STATUS_FILTERS = ["All", "Open", "In Progress", "Submitted", "Completed"];
 const STATUS_MAP: Record<string, string[]> = {
@@ -20,17 +21,25 @@ const STATUS_MAP: Record<string, string[]> = {
   "Submitted":   ["SUBMITTED"],
   "Completed":   ["FUNDS_RELEASED"],
 };
+// Visitors come here to find work they can pick up, so start on Open tasks.
+const DEFAULT_STATUS_FILTER = "Open";
 
 export default function TasksPage() {
-  const { role, connected, isRegistered } = useWallet();
+  const { role, connected, isRegistered, address: viewerAddress } = useWallet();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState(DEFAULT_STATUS_FILTER);
   const [tierFilter, setTierFilter] = useState<number | null>(null);
   const [fundingFilter, setFundingFilter] = useState<"all" | "self" | "grant">("all");
   const [kindFilter, setKindFilter] = useState<"all" | "development" | "community">("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const { data: onchainTasks, isLoading: tasksLoading } = useAllTasks();
+  const { data: allOnchainTasks, isLoading: tasksLoading } = useAllTasks();
+  // Tasks held for review or removed by an admin stay off the board.
+  const hiddenTaskIds = useHiddenTaskIds();
+  const onchainTasks = useMemo(
+    () => visibleTasks(allOnchainTasks ?? [], hiddenTaskIds, viewerAddress),
+    [allOnchainTasks, hiddenTaskIds, viewerAddress]
+  );
   const { data: usersByAddress } = useUsersBatch((onchainTasks ?? []).map(t => t.creator));
   // Off-chain overrides (custom display name, uploaded/Google avatar) —
   // useUsersBatch only ever returns the permanent on-chain username.
@@ -56,7 +65,7 @@ export default function TasksPage() {
     return true;
   });
 
-  const activeFilterCount = [statusFilter !== "All", kindFilter !== "all", tierFilter !== null, fundingFilter !== "all"].filter(Boolean).length;
+  const activeFilterCount = [statusFilter !== DEFAULT_STATUS_FILTER, kindFilter !== "all", tierFilter !== null, fundingFilter !== "all"].filter(Boolean).length;
   const isContributor = connected && isRegistered && role === "contributor";
   const isCreator = connected && isRegistered && role === "creator";
   const canJoinCommunity = connected && isRegistered && role !== "creator";
@@ -165,7 +174,17 @@ export default function TasksPage() {
               {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
             </div>
           ) : filtered.length === 0 ? (
-            <EmptyState size="lg" icon={IconSearch} title="No tasks match your filters" description="Try adjusting your search or filters" />
+            statusFilter === DEFAULT_STATUS_FILTER && !search && activeFilterCount === 0 ? (
+              <EmptyState
+                size="lg"
+                icon={IconSearch}
+                title="No open tasks right now"
+                description="New tasks show up here as soon as they're posted."
+                action={<Button variant="outline" onClick={() => setStatusFilter("All")}>Browse all tasks</Button>}
+              />
+            ) : (
+              <EmptyState size="lg" icon={IconSearch} title="No tasks match your filters" description="Try adjusting your search or filters" />
+            )
           ) : (
             <div className="task-grid" style={{ display: "grid", gap: 20 }}>
               {filtered.map(task => {

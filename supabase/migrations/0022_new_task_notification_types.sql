@@ -6,7 +6,7 @@
 -- true (a missing key means off), unlike the older types where missing = on.
 --
 -- Postgres requires enum additions to run outside a transaction block —
--- run these two statements on their own in the Supabase SQL editor, before 0020.
+-- run these two statements on their own in the Supabase SQL editor, before 0023.
 
 alter type notification_type add value if not exists 'new_dev_task';
 alter type notification_type add value if not exists 'new_community_task';

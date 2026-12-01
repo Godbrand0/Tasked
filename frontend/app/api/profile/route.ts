@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { sendVerificationEmail } from "@/lib/verify-email-send";
+import { callerOwns, requireCaller } from "@/lib/verify-caller";
+import { PROVIDER_FIELDS, verifyLinkProof } from "@/lib/link-proof";
 
 // Off-chain profile extension (bio, linked-account handles, notification
 // prefs) — see supabase/schema.sql: profiles. Registration itself
@@ -10,6 +12,8 @@ import { sendVerificationEmail } from "@/lib/verify-email-send";
 
 const ALLOWED_FIELDS = ["display_name", "bio", "github_handle", "github_display_name", "github_avatar_url", "x_handle", "x_display_name", "x_avatar_url", "google_email", "google_name", "google_avatar_url", "custom_avatar_url", "email", "notification_prefs"] as const;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Only the owner may read these. Everything else on a profile is public.
+const PRIVATE_FIELDS = ["email", "email_verified", "email_verification_sent_at", "google_email", "google_email_normalized", "notification_prefs"] as const;
 
 export async function GET(req: NextRequest) {
   if (!supabaseAdmin) {
@@ -22,6 +26,9 @@ export async function GET(req: NextRequest) {
   }
 
   const { data, error } = await supabaseAdmin.from("profiles").select("*").eq("address", address).maybeSingle();
+  if (data && !(await callerOwns(req, address))) {
+    for (const field of PRIVATE_FIELDS) delete (data as Record<string, unknown>)[field];
+  }
   if (error) {
     // profiles_google_email_normalized_key: that Google account is already
     // linked to a different wallet (see migrations/0018).
@@ -43,10 +50,28 @@ export async function POST(req: NextRequest) {
   if (!address) {
     return NextResponse.json({ error: "address is required" }, { status: 400 });
   }
+  const denied = await requireCaller(req, address);
+  if (denied) return denied;
 
   const update: Record<string, unknown> = { address, updated_at: new Date().toISOString() };
   for (const field of ALLOWED_FIELDS) {
     if (field in (body ?? {})) update[field] = body[field];
+  }
+
+  // Linked-account fields (GitHub, X, Google) can be cleared freely, but only
+  // set from a signed proof minted by our own OAuth callback / Privy check.
+  // Values in the request body are ignored. See lib/link-proof.ts.
+  const LINKED = new Set(Object.values(PROVIDER_FIELDS).flat());
+  for (const field of LINKED) {
+    if (field in update && update[field] !== null) delete update[field];
+  }
+  const proofs = body && "link_proof" in body ? [body.link_proof] : [];
+  for (const token of proofs) {
+    const proof = verifyLinkProof(token);
+    if (!proof) {
+      return NextResponse.json({ error: "That account link has expired. Please connect it again." }, { status: 400 });
+    }
+    Object.assign(update, proof.fields);
   }
 
   if (typeof update.bio === "string" && update.bio.length > 500) {

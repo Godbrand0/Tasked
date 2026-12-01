@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useEffect, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatUnits } from "viem";
 import Navbar from "@/components/Navbar";
@@ -21,6 +21,11 @@ import LoadingState from "@/components/ui/LoadingState";
 import EmptyState from "@/components/ui/EmptyState";
 import Countdown from "@/components/ui/Countdown";
 import { IconSearch, IconMegaphone, IconLink } from "@/components/icons";
+import ShareButton from "@/components/ui/ShareButton";
+import { absoluteUrl } from "@/lib/url";
+import { ModerationBanner, ModeratedNotice, ReportButton } from "@/components/ui/TaskModeration";
+import { useTaskModeration } from "@/lib/use-moderation";
+import { isAdmin } from "@/lib/admins";
 
 function formatTimestamp(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -64,6 +69,7 @@ interface LiveFeedback {
 
 import { useWallet, formatAddress } from "@/lib/wallet-context";
 import Address from "@/components/ui/Address";
+import { authedFetch } from "@/lib/authed-fetch";
 
 const LIFECYCLE = ["GRANT_PENDING", "OPEN", "ASSIGNED", "IN_PROGRESS", "SUBMITTED", "FUNDS_RELEASED"];
 
@@ -87,6 +93,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
   const { user: assigneeUser } = useTaskifyUser(assigneeAddr);
   const { vote: grantVote, refetch: refetchGrantVote } = useGrantVote(taskId);
   const { applied: appliedOnchain, refetch: refetchApplied } = useTaskApplicantAppliedAt(taskId, address);
+  const { data: moderationStatus = "live", refetch: refetchModeration } = useTaskModeration(taskId);
 
   const [offchainContent, setOffchainContent] = useState<{ description: string; tags: string[]; github_repo_url: string | null; grant_justification: string | null; images: string[] } | null>(null);
   useEffect(() => {
@@ -106,7 +113,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     setSavingDescription(true);
     setDescriptionSaveError("");
     try {
-      const res = await fetch("/api/task-content", {
+      const res = await authedFetch("/api/task-content", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Only the description — this editor doesn't touch tags, the GitHub
@@ -290,6 +297,9 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
   const [feedbackSending, setFeedbackSending] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState("");
 
+  // Display names + avatars for the applicant and participant lists.
+  const { data: peopleProfiles } = useProfilesBatch([...applications.map(a => a.address), ...submissions.map(s => s.address)]);
+
   useEffect(() => {
     if (!task || task.kind !== "community") { setSubmissionsLoading(false); return; }
     let cancelled = false;
@@ -343,6 +353,20 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     return () => { cancelled = true; };
   }, [task?.id, task?.kind, task?.creator, address]);
 
+  // Hooks must all run before the early return below, or React crashes when
+  // the task finishes loading (more hooks than the previous render).
+  const inSubmissionList = Boolean(address) && submissions.some(s => s.address.toLowerCase() === address.toLowerCase());
+
+  // Self-heal: joined on-chain but missing from the list (an earlier save
+  // failed) → copy it over once the list has loaded.
+  const healedJoin = useRef(false);
+  useEffect(() => {
+    if (healedJoin.current || submissionsLoading || !appliedOnchain || inSubmissionList || task?.kind !== "community") return;
+    healedJoin.current = true;
+    void saveJoinFromChain();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submissionsLoading, appliedOnchain, inSubmissionList, task?.kind]);
+
   if (!task) {
     return (
       <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
@@ -377,14 +401,39 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
   const isCreator = role === "creator";
   const isAssignee = Boolean(address && task.assignee && address.toLowerCase() === task.assignee.toLowerCase());
   const isTaskCreator = Boolean(address && address.toLowerCase() === task.creator.toLowerCase());
+  const viewerIsAdmin = isAdmin(address);
   const isCommunity = task.kind === "community";
   const maxWinners = task.maxWinners ?? 1;
-  // Derived from the actual participant list, not a one-shot local flag —
-  // otherwise a page reload (or a join that succeeded on-chain but whose
-  // local state update got interrupted, e.g. by an RPC hiccup) leaves the
-  // join form showing again, letting someone try to join a second time and
-  // hit a real on-chain AlreadyApplied() revert.
-  const joined = Boolean(address) && submissions.some(s => s.address.toLowerCase() === address.toLowerCase());
+  // The contract is the source of truth: if this wallet joined on-chain, never
+  // show the join form again (a second joinCommunityTask always reverts with
+  // AlreadyApplied). The Supabase list only adds the proof link for display,
+  // and can lag or miss a join whose save failed.
+  const joined = inSubmissionList || (task?.kind === "community" && appliedOnchain);
+
+  // Copies an on-chain join into the participant list. The server reads the
+  // join straight from the contract, so this is safe to call any time.
+  async function saveJoinFromChain(): Promise<boolean> {
+    if (!task || !address) return false;
+    const res = await fetch("/api/submissions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskId: task.id, address, taskTitle: task.title }),
+    }).catch(() => null);
+    if (!res?.ok) return false;
+    const data = await res.json().catch(() => null);
+    const s = data?.submission as { participant_address: string; proof_url: string; joined_at: string; is_winner: boolean } | undefined;
+    if (!s) return false;
+    setSubmissions(prev => prev.some(p => p.address.toLowerCase() === s.participant_address.toLowerCase()) ? prev : [...prev, {
+      address: s.participant_address,
+      author: formatAddress(s.participant_address),
+      avatarColor: colorForAddress(s.participant_address),
+      proofUrl: s.proof_url,
+      createdAt: Math.floor(new Date(s.joined_at).getTime() / 1000),
+      isWinner: s.is_winner,
+      payoutTxHash: null,
+    }]);
+    return true;
+  }
 
   async function handleApply() {
     if (!motivation.trim() || !task || !address) return;
@@ -392,7 +441,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     setApplyError("");
     try {
       await send("applyForTask", [BigInt(task.id)]);
-      const res = await fetch("/api/applications", {
+      const res = await authedFetch("/api/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ taskId: task.id, address, motivation: motivation.trim(), creatorAddress: task.creator, taskTitle: task.title }),
@@ -409,7 +458,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
   }
 
   function notifyServer(recipient: string, type: "task_assigned" | "work_submitted" | "funds_released" | "submission_rejected", amountOverride?: string) {
-    fetch("/api/notify", {
+    authedFetch("/api/notify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -462,7 +511,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
       notifyServer(task.creator, "work_submitted");
 
       try {
-        const res = await fetch("/api/task-submission", {
+        const res = await authedFetch("/api/task-submission", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ taskId: task.id, address, prUrl: prUrl.trim(), issueUrl: issueUrl.trim() || null }),
@@ -491,7 +540,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     try {
       const receipt = await send("approveAndRelease", [BigInt(task.id)]);
       if (task.assignee) notifyServer(task.assignee, "funds_released");
-      fetch("/api/task-submission", {
+      authedFetch("/api/task-submission", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ taskId: task.id, payoutTxHash: receipt.transactionHash }),
@@ -556,7 +605,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     if (!task || !address) return;
     setCommentError("");
     try {
-      const res = await fetch("/api/comments", {
+      const res = await authedFetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ taskId: task.id, address, body, replyTo, creatorAddress: task.creator, taskTitle: task.title }),
@@ -600,23 +649,11 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     setJoinError("");
     try {
       await send("joinCommunityTask", [BigInt(task.id), proofUrl.trim()]);
-      const res = await fetch("/api/submissions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskId: task.id, address, proofUrl: proofUrl.trim(), creatorAddress: task.creator, taskTitle: task.title }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed to join");
-      const s = data.submission as { participant_address: string; proof_url: string; joined_at: string; is_winner: boolean };
-      setSubmissions(prev => [...prev, {
-        address: s.participant_address,
-        author: formatAddress(s.participant_address),
-        avatarColor: colorForAddress(s.participant_address),
-        proofUrl: s.proof_url,
-        createdAt: Math.floor(new Date(s.joined_at).getTime() / 1000),
-        isWinner: s.is_winner,
-        payoutTxHash: null,
-      }]);
+      // The join is done once the tx confirms. Saving it to the list is
+      // best-effort: if it fails, `joined` still flips via the on-chain read,
+      // and the self-heal effect retries the save on the next page load.
+      await refetchApplied();
+      await saveJoinFromChain();
     } catch (err) {
       setJoinError(formatContractError(err, "Failed to join"));
     } finally {
@@ -642,7 +679,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     setFeedbackSending(participant);
     setFeedbackError("");
     try {
-      const res = await fetch("/api/submissions/feedback", {
+      const res = await authedFetch("/api/submissions/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -682,7 +719,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     try {
       const winners = Array.from(selectedWinners) as `0x${string}`[];
       const receipt = await send("selectWinners", [BigInt(task.id), winners]);
-      const res = await fetch("/api/submissions", {
+      const res = await authedFetch("/api/submissions", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ taskId: task.id, winners, txHash: receipt.transactionHash }),
@@ -705,6 +742,16 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     }
   }
 
+  // Held for review or removed: only the creator and admins can see it.
+  if ((moderationStatus === "pending_review" || moderationStatus === "hidden") && !isTaskCreator && !viewerIsAdmin) {
+    return (
+      <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
+        <Navbar />
+        <ModeratedNotice status={moderationStatus} />
+      </div>
+    );
+  }
+
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
       <Navbar />
@@ -717,6 +764,10 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
           <span style={{ color: "var(--text)" }}>#{task.id} {task.title}</span>
         </div>
 
+        {(isTaskCreator || viewerIsAdmin) && (
+          <ModerationBanner taskId={task.id} status={moderationStatus} admin={viewerIsAdmin} onChange={() => void refetchModeration()} />
+        )}
+
         {/* Status + title */}
         <div style={{ marginBottom: 28 }}>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
@@ -725,9 +776,18 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
             {task.fundingType === "grant" && <Badge color="purple">Grant-Funded</Badge>}
             {task.token === "MEZO" && <Badge color="blue">Paid in MEZO</Badge>}
           </div>
-          <h1 style={{ fontSize: 30, fontWeight: 800, color: "var(--text)", margin: "0 0 16px", lineHeight: 1.25, letterSpacing: "-0.02em" }}>
-            {task.title}
-          </h1>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginBottom: 16 }}>
+            <h1 style={{ fontSize: 30, fontWeight: 800, color: "var(--text)", margin: 0, lineHeight: 1.25, letterSpacing: "-0.02em" }}>
+              {task.title}
+            </h1>
+            <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+              <ShareButton
+                url={absoluteUrl(`/tasks/${task.id}`)}
+                title={`${task.title} — ${formatMUSD(task.amount)} ${task.token} bounty on Taskify`}
+              />
+              {!isTaskCreator && <ReportButton taskId={task.id} canReportCreator={appliedOnchain} />}
+            </div>
+          </div>
 
           {/* Meta row */}
           <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", fontSize: 13, color: "var(--text-dim)" }}>
@@ -970,12 +1030,14 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                               {isSelected && "✓"}
                             </button>
                           )}
-                          <div style={{ width: 36, height: 36, borderRadius: "50%", background: s.avatarColor, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, color: "white", flexShrink: 0 }}>
-                            {s.author.charAt(0).toUpperCase()}
-                          </div>
+                          <Link href={`/profile/${s.address}`}>
+                            <Avatar src={peopleProfiles?.[s.address.toLowerCase()]?.avatarUrl ?? undefined} alt={peopleProfiles?.[s.address.toLowerCase()]?.displayName || s.author} size={36} fontSize={14} gradient={s.avatarColor} />
+                          </Link>
                           <div style={{ flex: 1 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
-                              <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{s.author}</span>
+                              <Link href={`/profile/${s.address}`} style={{ color: "inherit", textDecoration: "none" }}>
+                                <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{peopleProfiles?.[s.address.toLowerCase()]?.displayName || s.author}</span>
+                              </Link>
                               <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(s.createdAt)}</span>
                               {s.isWinner && (
                                 <span style={{ fontSize: 10, fontWeight: 700, color: "var(--success)", background: "color-mix(in srgb, var(--success) 9%, transparent)", padding: "2px 8px", borderRadius: 4, border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)" }}>WINNER</span>
@@ -1096,12 +1158,14 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   <div style={{ display: "flex", flexDirection: "column" }}>
                     {applications.map((a, i) => (
                       <div key={a.id} style={{ display: "flex", gap: 14, paddingBottom: 20, marginBottom: 20, borderBottom: i < applications.length - 1 ? "1px solid var(--border)" : "none" }}>
-                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: a.avatarColor, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, color: "white", flexShrink: 0 }}>
-                          {a.author.charAt(0).toUpperCase()}
-                        </div>
+                        <Link href={`/profile/${a.address}`}>
+                          <Avatar src={peopleProfiles?.[a.address.toLowerCase()]?.avatarUrl ?? undefined} alt={peopleProfiles?.[a.address.toLowerCase()]?.displayName || a.author} size={36} fontSize={14} gradient={a.avatarColor} />
+                        </Link>
                         <div style={{ flex: 1 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
-                            <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{a.author}</span>
+                            <Link href={`/profile/${a.address}`} style={{ color: "inherit", textDecoration: "none" }}>
+                              <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{peopleProfiles?.[a.address.toLowerCase()]?.displayName || a.author}</span>
+                            </Link>
                             <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(a.createdAt)}</span>
                             {task.status === "OPEN" && isTaskCreator && (
                               <button
@@ -1140,7 +1204,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                           <div style={{ flex: 1 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                               <Link href={`/profile/${c.address}`} style={{ color: "inherit", textDecoration: "none" }}>
-                                <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{c.author}</span>
+                                <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{commentProfiles?.[c.address.toLowerCase()]?.displayName || c.author}</span>
                               </Link>
                               {c.isCreator && (
                                 <span style={{ fontSize: 10, fontWeight: 700, color: "var(--primary)", background: "color-mix(in srgb, var(--primary) 9%, transparent)", padding: "2px 8px", borderRadius: 4, border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>OWNER</span>
@@ -1195,7 +1259,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                                     <div style={{ flex: 1 }}>
                                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
                                         <Link href={`/profile/${r.address}`} style={{ color: "inherit", textDecoration: "none" }}>
-                                          <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>{r.author}</span>
+                                          <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>{commentProfiles?.[r.address.toLowerCase()]?.displayName || r.author}</span>
                                         </Link>
                                         {r.isCreator && (
                                           <span style={{ fontSize: 9, fontWeight: 700, color: "var(--primary)", background: "color-mix(in srgb, var(--primary) 9%, transparent)", padding: "1px 6px", borderRadius: 4, border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>OWNER</span>
@@ -1245,7 +1309,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   </div>
                 ) : !connected || !isRegistered ? (
                   <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: 16, textAlign: "center", fontSize: 13, color: "var(--text-dim)" }}>
-                    <button onClick={connect} style={{ color: "var(--primary)", background: "none", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>Connect wallet</button> to join the discussion
+                    <button onClick={connect} style={{ color: "var(--primary)", background: "none", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>Sign in</button> to join the discussion
                   </div>
                 ) : null}
               </Section>
@@ -1316,10 +1380,10 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   <SideCard>
                     <SideCardTitle>Join this Task</SideCardTitle>
                     <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
-                      Connect your wallet and register to join; any role works, no experience tier required.
+                      Sign up to join; any role works, no experience tier required.
                     </p>
                     <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: "pointer" }}>
-                      Connect Wallet to Join
+                      Sign in to Join
                     </button>
                   </SideCard>
                 ) : isCreator ? null : (
@@ -1374,10 +1438,10 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   <SideCard>
                     <SideCardTitle>Apply for this Bounty</SideCardTitle>
                     <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
-                      Connect your wallet and register to apply for this task.
+                      Sign up to apply for this task.
                     </p>
                     <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: "pointer" }}>
-                      Connect Wallet to Apply
+                      Sign in to Apply
                     </button>
                   </SideCard>
                 ) : isContributor ? (
