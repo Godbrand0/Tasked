@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { sendVerificationEmail } from "@/lib/verify-email-send";
 import { callerOwns, requireCaller } from "@/lib/verify-caller";
 import { PROVIDER_FIELDS, verifyLinkProof } from "@/lib/link-proof";
 
@@ -12,7 +13,7 @@ import { PROVIDER_FIELDS, verifyLinkProof } from "@/lib/link-proof";
 const ALLOWED_FIELDS = ["display_name", "bio", "github_handle", "github_display_name", "github_avatar_url", "x_handle", "x_display_name", "x_avatar_url", "google_email", "google_name", "google_avatar_url", "custom_avatar_url", "email", "notification_prefs"] as const;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Only the owner may read these. Everything else on a profile is public.
-const PRIVATE_FIELDS = ["email", "google_email", "google_email_normalized", "notification_prefs"] as const;
+const PRIVATE_FIELDS = ["email", "email_verified", "email_verification_sent_at", "google_email", "google_email_normalized", "notification_prefs"] as const;
 
 export async function GET(req: NextRequest) {
   if (!supabaseAdmin) {
@@ -87,6 +88,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid email address" }, { status: 400 });
   }
   if (update.email === "") update.email = null;
+  if (typeof update.email === "string") update.email = update.email.trim().toLowerCase();
+
+  // A changed email is unverified until its owner clicks the emailed link. The
+  // flag is server-controlled: email_verified is not in ALLOWED_FIELDS, so a
+  // client can never set it. An unchanged email keeps its verified status.
+  let emailChanged = false;
+  if ("email" in update) {
+    const { data: existing } = await supabaseAdmin.from("profiles").select("email").eq("address", address).maybeSingle();
+    const previous = (existing?.email ?? null) as string | null;
+    emailChanged = (update.email ?? null) !== previous;
+    if (emailChanged) update.email_verified = false;
+  }
 
   const { data, error } = await supabaseAdmin
     .from("profiles")
@@ -102,5 +115,10 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  return NextResponse.json({ profile: data });
+  // Best-effort: saving the profile must not fail because a confirmation email couldn't go out.
+  let verification: "sent" | "cooldown" | "unavailable" | null = null;
+  if (emailChanged && typeof update.email === "string") {
+    verification = await sendVerificationEmail(address, update.email).catch(() => "unavailable" as const);
+  }
+  return NextResponse.json({ profile: data, verification });
 }
