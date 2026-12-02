@@ -12,6 +12,7 @@ import { extractTaskId, toRawMUSD, useApproveIfNeeded, useTaskifyTx } from "@/li
 import { formatContractError } from "@/lib/errors";
 import { IconLock, IconBriefcase, IconMegaphone, IconBallot, IconCode, IconLandmark, IconImage } from "@/components/icons";
 import { authedFetch } from "@/lib/authed-fetch";
+import { MAX_TASK_IMAGES, taskImageProblem } from "@/lib/task-images";
 
 type FundingType = "self" | "grant";
 type Currency = "MUSD" | "MEZO";
@@ -30,7 +31,7 @@ const TASK_TOPICS = [
   "Other",
 ];
 
-interface ImagePreview { name: string; url: string; size: number }
+interface ImagePreview { name: string; url: string; size: number; file: File }
 
 export default function CreatePage() {
   const router = useRouter();
@@ -71,6 +72,8 @@ export default function CreatePage() {
   const [createdTaskId, setCreatedTaskId] = useState<number | null>(null);
   const [descriptionSaveFailed, setDescriptionSaveFailed] = useState(false);
   const [heldForReview, setHeldForReview] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const [imagesFailed, setImagesFailed] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fee = fundingType === "self" ? 0.03 : 0.05;
@@ -94,18 +97,27 @@ export default function CreatePage() {
 
   function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
-    files.slice(0, 5 - images.length).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = ev => {
-        setImages(prev => [...prev, { name: file.name, url: ev.target?.result as string, size: file.size }]);
-      };
-      reader.readAsDataURL(file);
-    });
+    const problems: string[] = [];
+    const accepted: ImagePreview[] = [];
+    for (const file of files) {
+      const problem = taskImageProblem(file);
+      if (problem) problems.push(problem);
+      else accepted.push({ name: file.name, url: URL.createObjectURL(file), size: file.size, file });
+    }
+    const room = MAX_TASK_IMAGES - images.length;
+    if (accepted.length > room) problems.push(`Only ${MAX_TASK_IMAGES} images can be attached.`);
+    accepted.slice(room).forEach(img => URL.revokeObjectURL(img.url));
+    setImages(prev => [...prev, ...accepted.slice(0, room)]);
+    setImageError(problems.join(" "));
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function removeImage(idx: number) {
-    setImages(prev => prev.filter((_, i) => i !== idx));
+    setImages(prev => {
+      const gone = prev[idx];
+      if (gone) URL.revokeObjectURL(gone.url);
+      return prev.filter((_, i) => i !== idx);
+    });
   }
 
   async function handleGithubIssueLink(url: string) {
@@ -199,6 +211,23 @@ export default function CreatePage() {
         }
       } else if (taskId === undefined && description.trim()) {
         setDescriptionSaveFailed(true);
+      }
+
+      // Attachments, one at a time (see app/api/task-images/route.ts). Best-effort
+      // like the description: the task is already on-chain, and the creator can
+      // add any that failed from the task page.
+      if (taskId !== undefined && images.length > 0) {
+        let failed = 0;
+        for (const img of images) {
+          const form = new FormData();
+          form.append("taskId", String(taskId));
+          form.append("file", img.file);
+          const res = await authedFetch("/api/task-images", { method: "POST", body: form }).catch(() => null);
+          if (!res?.ok) failed++;
+        }
+        setImagesFailed(failed);
+      } else if (taskId === undefined && images.length > 0) {
+        setImagesFailed(images.length);
       }
 
       // No description saved means /api/task-content didn't screen the task,
@@ -300,6 +329,11 @@ export default function CreatePage() {
           {descriptionSaveFailed && (
             <div style={{ background: "var(--warning-tint, #fff3cd)", border: "1px solid var(--warning, #e0a100)", borderRadius: 10, padding: "12px 16px", marginBottom: 24, fontSize: 13, color: "var(--text-muted)", textAlign: "left" }}>
               Your task is live, but the description couldn&apos;t be saved. {createdTaskId !== null ? "Open the task and add it from there." : "Try adding it again from the task page once it appears in the bounty board."}
+            </div>
+          )}
+          {imagesFailed > 0 && (
+            <div style={{ background: "var(--warning-tint, #fff3cd)", border: "1px solid var(--warning, #e0a100)", borderRadius: 10, padding: "12px 16px", marginBottom: 24, fontSize: 13, color: "var(--text-muted)", textAlign: "left" }}>
+              {imagesFailed === 1 ? "1 image" : `${imagesFailed} images`} couldn&apos;t be uploaded. {createdTaskId !== null ? "Open the task and add them under Attachments." : "Add them from the task page once it appears in the bounty board."}
             </div>
           )}
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
@@ -575,8 +609,8 @@ export default function CreatePage() {
           </Field>
 
           {/* Image upload */}
-          <Field label="Attachments" hint="Up to 5 images: screenshots, mockups, diagrams (PNG, JPG, GIF)">
-            <input ref={fileInputRef} type="file" multiple accept="image/*" onChange={handleImageUpload} style={{ display: "none" }} />
+          <Field label="Attachments" hint="Up to 5 images, 4 MB each: screenshots, mockups, diagrams (PNG, JPG, GIF, WebP). Everyone who opens the task can see them.">
+            <input ref={fileInputRef} type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" onChange={handleImageUpload} style={{ display: "none" }} />
             <div
               onClick={() => images.length < 5 && fileInputRef.current?.click()}
               className={images.length < 5 ? "border-hover" : undefined}
@@ -586,14 +620,17 @@ export default function CreatePage() {
               <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-muted)" }}>
                 {images.length < 5 ? "Click to upload images" : "Maximum 5 images reached"}
               </div>
-              <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 4 }}>{images.length}/5 uploaded</div>
+              <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 4 }}>{images.length}/{MAX_TASK_IMAGES} added, uploaded when you post the task</div>
             </div>
+            {imageError && <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 8 }}>{imageError}</div>}
             {images.length > 0 && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 10, marginTop: 12 }}>
                 {images.map((img, i) => (
                   <div key={i} style={{ position: "relative", borderRadius: 10, overflow: "hidden", border: "1px solid var(--border)", aspectRatio: "1" }}>
                     <img src={img.url} alt={img.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     <button
+                      type="button"
+                      aria-label={`Remove ${img.name}`}
                       onClick={() => removeImage(i)}
                       className="btn-motion"
                       style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: "50%", background: "rgba(0,0,0,0.7)", border: "none", color: "var(--danger)", cursor: "pointer", fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>
