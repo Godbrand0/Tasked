@@ -3,6 +3,7 @@ import { getAddress, isAddress } from "viem";
 import { privyServer } from "@/lib/privy-server";
 import { isGasDripConfigured, mintGasGrant } from "@/lib/gas-grant";
 import { mintLinkProof } from "@/lib/link-proof";
+import { normalizeEmail } from "@/lib/email-normalize";
 
 // The identity Privy has verified for this login, for /register to use instead
 // of a second, unrelated Google sign-in. Without this, someone could log in
@@ -15,12 +16,10 @@ import { mintLinkProof } from "@/lib/link-proof";
 //
 // Gas drip: a Google login gets a grant token minted from its Google `subject`
 // — the same stable id the standalone Google OAuth path uses — so one Google
-// account dedupes to one drip however it signed in. Email-only logins get NO
-// grant: a throwaway email is free to create, so dripping on it would break
-// the farm-resistance the drip is sized around (see GAS_DRIP.md).
-//
-// An email-only login gets no grant, but may link a Google account from /register
-// to claim one — once linked, this route returns the Google identity and a grant.
+// account dedupes to one drip however it signed in. An email login gets one
+// minted from its normalized address ("email:<address>"), so one inbox is one
+// drip. Emails are cheaper to farm than Google accounts; /api/gas-drip limits
+// email drips per network and the daily cap bounds the rest (see GAS_DRIP.md).
 //
 // Returns { identity: null } for wallet-only logins (MetaMask/Rabby with no
 // email linked) — /register then falls back to its own Google step.
@@ -69,12 +68,9 @@ export async function POST(req: NextRequest) {
   if (email && email.type === "email") {
     return NextResponse.json({
       identity: { email: email.address, name: email.address.split("@")[0], source: "email" },
-      gasGrant: null,
+      gasGrant: isGasDripConfigured() ? mintGasGrant(`email:${normalizeEmail(email.address)}`) : null,
       // Privy verified this email, so /api/profile may store it as the identity email.
       linkProof: mintLinkProof("google", { google_email: email.address, google_name: email.address.split("@")[0] }),
-      // No drip for email alone (free to fake), but linking a Google account
-      // earns one: the next call finds the google_oauth account above.
-      canClaimGasByLinkingGoogle: isGasDripConfigured(),
     });
   }
 

@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { verifyGasGrant } from "@/lib/gas-grant";
 import { sendWithRetry } from "@/lib/send-with-retry";
 import { classifyGasDripError } from "@/lib/gas-drip-reason";
-import { ERC20_ABI, MEZO_ADDRESS, TASKIFY_ABI, TASKIFY_ADDRESS } from "@/lib/taskify";
+import { TASKIFY_ABI, TASKIFY_ADDRESS } from "@/lib/taskify";
 
 // One-time gas sponsorship for first-time contributors. Mezo's gas token is
 // BTC, so a brand-new wallet can't call registerUser until it holds some —
@@ -37,7 +37,10 @@ function bigintEnv(name: string): bigint | null {
 }
 const AMOUNT_WEI = bigintEnv("GAS_DRIP_AMOUNT_WEI");
 const MIN_SIGNER_BALANCE_WEI = bigintEnv("GAS_DRIP_MIN_SIGNER_BALANCE_WEI") ?? BigInt(0);
+const ALREADY_DRIPPED = "This Google account or email already got its free gas top-up, on another wallet. Sign in with that wallet instead, or add a little BTC to this one yourself.";
 const DAILY_CAP = Number(process.env.GAS_DRIP_DAILY_CAP ?? "0");
+// Max email-verified drips per network (hashed IP) per 24h. 0 turns the limit off.
+const EMAIL_DRIPS_PER_IP_DAILY = Number(process.env.GAS_DRIP_EMAIL_PER_IP_DAILY ?? "3");
 
 const mezoChain = defineChain({
   id: CHAIN_ID,
@@ -78,17 +81,17 @@ export async function POST(req: NextRequest) {
   //    funding a stranger's fresh address. Dropping it keeps the flow silent.
   const sub = verifyGasGrant(gasGrant);
   if (!sub) {
-    return NextResponse.json({ error: "Google verification expired — reconnect Google and try again." }, { status: 401 });
+    return NextResponse.json({ error: "Your sign-in check expired. Refresh the page and press Register again." }, { status: 401 });
   }
 
   // 2. Friendly pre-check for the dedupe (the unique constraints below are the real guard)
   const { data: seen } = await sb
     .from("gas_drips")
     .select("id")
-    .or(`google_sub.eq.${sub},address.eq.${addressLc}`)
+    .or(`google_sub.eq."${sub}",address.eq.${addressLc}`)
     .limit(1);
   if (seen && seen.length > 0) {
-    return NextResponse.json({ error: "This account has already received a one-time gas top-up." }, { status: 409 });
+    return NextResponse.json({ error: ALREADY_DRIPPED }, { status: 409 });
   }
 
   // 3. Global daily cap (kill switch: set GAS_DRIP_DAILY_CAP=0)
@@ -103,59 +106,60 @@ export async function POST(req: NextRequest) {
 
   const publicClient = createPublicClient({ chain: mezoChain, transport: http(RPC_URL) });
 
-  // 4. Wallet must be brand-new and not already registered on Taskify — no
-  //    tx history, no native BTC, AND no MEZO (a wallet that already holds
-  //    either isn't the "never touched Mezo" case this exists for).
-  let txCount: number;
+  // 4. Wallet must have no BTC for fees and not be registered on Taskify yet.
+  //    It used to also have to be brand-new (no history, no MEZO), but that
+  //    stranded real people whose wallet had been used before and was now
+  //    empty; the per-identity and per-address dedupe still allow one drip each.
   let balance: bigint;
-  let mezoBalance: bigint;
   let role: number;
   try {
-    const reads: [Promise<number>, Promise<bigint>, Promise<bigint>, Promise<readonly unknown[]>] = [
-      publicClient.getTransactionCount({ address }),
+    const [bal, userRow] = await Promise.all([
       publicClient.getBalance({ address }),
-      MEZO_ADDRESS
-        ? (publicClient.readContract({
-            address: MEZO_ADDRESS,
-            abi: ERC20_ABI,
-            functionName: "balanceOf",
-            args: [address],
-          }) as Promise<bigint>)
-        : Promise.resolve(BigInt(0)),
       publicClient.readContract({
         address: taskifyAddress,
         abi: TASKIFY_ABI,
         functionName: "users",
         args: [address],
       }) as Promise<readonly unknown[]>,
-    ];
-    const [count, bal, mezoBal, userRow] = await Promise.all(reads);
-    txCount = count;
+    ]);
     balance = bal;
-    mezoBalance = mezoBal;
     role = Number((userRow as readonly unknown[])[1] ?? 0);
   } catch (err) {
     console.error("[gas-drip] chain read failed:", err);
     return NextResponse.json({ error: "Couldn't reach Mezo just now — try again shortly." }, { status: 502 });
   }
-  if (txCount > 0 || balance > BigInt(0) || mezoBalance > BigInt(0)) {
-    return NextResponse.json({ error: "This wallet isn't new — one-time top-ups are for fresh wallets with no BTC or MEZO." }, { status: 409 });
+  if (balance > BigInt(0)) {
+    return NextResponse.json({ error: "This wallet already has BTC for network fees." }, { status: 409 });
   }
   if (role !== 0) {
     return NextResponse.json({ error: "This wallet is already registered on Taskify." }, { status: 409 });
   }
 
-  // 5. Reserve the slot BEFORE sending — the unique constraints reject a
-  //    concurrent second request here, so no double-send.
+  // 4b. Email-verified grants are cheaper to farm than Google ones, so they
+  //     also get a per-network limit (needs GAS_DRIP_SECRET for the IP hash).
   const ipHash = IP_SALT
     ? crypto.createHmac("sha256", IP_SALT).update((req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ?? "").digest("hex")
     : null;
+  if (sub.startsWith("email:") && ipHash && EMAIL_DRIPS_PER_IP_DAILY > 0) {
+    const { count: fromIp } = await sb
+      .from("gas_drips")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .like("google_sub", "email:%")
+      .gte("created_at", since);
+    if ((fromIp ?? 0) >= EMAIL_DRIPS_PER_IP_DAILY) {
+      return NextResponse.json({ error: "Too many free top-ups from this network today. Try again tomorrow, or add a little BTC to your wallet yourself." }, { status: 429 });
+    }
+  }
+
+  // 5. Reserve the slot BEFORE sending — the unique constraints reject a
+  //    concurrent second request here, so no double-send.
   const { error: reserveErr } = await sb
     .from("gas_drips")
     .insert({ google_sub: sub, address: addressLc, amount: amountWei.toString(), ip_hash: ipHash });
   if (reserveErr) {
     if (reserveErr.code === "23505") {
-      return NextResponse.json({ error: "This account has already received a one-time gas top-up." }, { status: 409 });
+      return NextResponse.json({ error: ALREADY_DRIPPED }, { status: 409 });
     }
     console.error("[gas-drip] reserve insert failed:", reserveErr);
     return NextResponse.json({ error: "Something went wrong — try again shortly." }, { status: 500 });

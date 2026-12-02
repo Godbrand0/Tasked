@@ -17,11 +17,16 @@ Scope, deliberately narrow:
 - **Only** first-time contributor onboarding: `registerUser`, then the first few
   things they do (`applyForTask` / `joinCommunityTask` / `submitTask` / `setXVerified`).
 - **One drip per Google identity, ever. One drip per wallet address, ever.**
-- **Google-verified identities only.** Email-only Privy logins get no grant on their own: a throwaway
-  email address is free to create, which would break the economics below. An email user can still
-  claim by linking a Google account on `/register` (Privy `linkGoogle`); `/api/identity/me` then
-  finds the `google_oauth` account and mints the grant from its subject. The offer is only shown when
-  the drip is fully configured (`isGasDripConfigured()` in `lib/gas-grant.ts`).
+- **Verified identities only: Google or a Privy-verified email.** A Google login (or Google linked on
+  `/register`) mints the grant from its Google `subject`. An email login, or an email linked on
+  `/register` with Privy `linkEmail`, mints it from the normalized address (`email:<address>`,
+  stored in `gas_drips.google_sub`), so one inbox is one drip. Emails are cheaper to farm than
+  Google accounts, so email drips are also limited per network: `GAS_DRIP_EMAIL_PER_IP_DAILY`
+  (default 3 per hashed IP per 24h; needs `GAS_DRIP_SECRET`). Google was the only route until
+  December 2026; requiring it was stranding email and wallet sign-ups at the last registration step.
+- **Any empty wallet qualifies**, not only brand-new ones: it must hold no BTC and not be registered
+  on Taskify. Requiring no history and no MEZO turned away real people whose wallet had been used
+  before; the per-identity and per-address dedupe still allow one drip each.
 - Creators and patrons pay their own gas — those actions move real money and are
   economically self-limiting.
 - Not "gasless forever" — no relayer, no paymaster, no contract change.
@@ -59,7 +64,7 @@ with the same kind of token, so the drip endpoint doesn't care which was used:
         server: verify the Google token  -> sub
                 no gas_drips row for this sub or this address
                 daily cap not hit
-                wallet is brand-new: nonce 0, no BTC, no MEZO, users(addr).role == 0
+                wallet has no BTC and users(addr).role == 0
                 reserve a gas_drips row (unique constraints = the race guard)
                 sponsor wallet has enough BTC left (else 503 + log)
                 send GAS_DRIP_AMOUNT_WEI BTC -> address, wait for receipt
@@ -99,6 +104,7 @@ Run `supabase/migrations/0017_gas_drips.sql` in the Supabase SQL editor.
 | `GAS_DRIP_SECRET` | random string; signs the Google-identity token and hashes IPs | `openssl rand -hex 32` |
 | `GAS_DRIP_AMOUNT_WEI` | drip size, in wei (BTC has 18 decimals) — ~5 transactions' worth, see calibration | `1282051282051` (~0.0000013 BTC, $0.10 at $78k/BTC) |
 | `GAS_DRIP_DAILY_CAP` | max drips per rolling 24h. **`0` disables the whole feature.** | `10` (pilot — see below) |
+| `GAS_DRIP_EMAIL_PER_IP_DAILY` | max email-verified drips per network (hashed IP) per rolling 24h. `0` turns the limit off. | `3` |
 | `GAS_DRIP_MIN_SIGNER_BALANCE_WEI` | keep this much in the sponsor wallet as a reserve; below `amount + this`, the endpoint 503s | `0` |
 | `GAS_DRIP_RPC_URL` | optional, server-only Mezo RPC for the drip. Use an API-keyed endpoint here: the keyless public RPC sheds load and fails more often from a serverless host. Falls back to `NEXT_PUBLIC_MEZO_RPC_URL`. | `https://…/your-key` |
 
