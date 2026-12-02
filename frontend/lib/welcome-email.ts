@@ -83,3 +83,41 @@ export function welcomeEmail(opts: { name: string; role: Role; address: string }
 
   return { subject: "Welcome to Taskify 🎉", html };
 }
+
+// One-time nudge for someone who started signing up (their wallet got the gas
+// top-up) but never pressed Register. Sent by an admin from the Sign-ups tab
+// (/api/admin/signups).
+export function finishSignupEmail(opts: { signInWith: "Google" | "email" }): { subject: string; html: string } {
+  const base = process.env.NEXT_PUBLIC_BASE_URL || "https://www.taskifybounties.com";
+  const how = opts.signInWith === "Google" ? "the same Google account" : "this email address";
+  const html = `
+  <div style="background:#F3F0E9; padding: 32px 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+    <div style="max-width: 480px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E3DFD6; border-radius: 16px; overflow: hidden;">
+      <div style="background: linear-gradient(135deg, #E0003F, #990070); padding: 20px 28px;">
+        <img src="cid:${LOGO_CID}" width="28" height="28" alt="" style="width: 28px; height: 28px; border-radius: 7px; vertical-align: middle;" />
+        <span style="color: #FFFFFF; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; margin-left: 10px; vertical-align: middle;">Taskify</span>
+      </div>
+      <div style="padding: 28px;">
+        <h1 style="margin: 0 0 12px; font-size: 22px; font-weight: 800; color: #171717;">You're one step from finishing</h1>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #403D37; line-height: 1.6;">
+          You started signing up for Taskify but didn't finish. Your wallet already has the free BTC it needs for network fees, so it only takes a minute:
+        </p>
+        <ol style="margin: 0 0 22px; padding-left: 20px; font-size: 14px; color: #403D37; line-height: 1.7;">
+          <li>Sign in with ${how}.</li>
+          <li>Pick your role: contributor or creator.</li>
+          <li>Press <strong>Register on Mezo</strong>.</li>
+        </ol>
+        <a href="${base}/register" style="display: inline-block; background: #E0003F; color: #FFFFFF; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: 700; font-size: 14px;">Finish signing up →</a>
+        <p style="margin: 22px 0 0; font-size: 13px; color: #6E6B62; line-height: 1.6;">
+          Got stuck last time? Reply to this email or visit <a href="${base}/support" style="color: #E0003F; text-decoration: none;">support</a> and we'll help.
+        </p>
+      </div>
+      <div style="border-top: 1px solid #E3DFD6; padding: 16px 28px; background: #F3F0E9;">
+        <p style="margin: 0; font-size: 12px; color: #8B877C; line-height: 1.6;">
+          You're getting this one-time reminder because this address was used to start a Taskify sign-up. If you've changed your mind, ignore it and we won't email again.
+        </p>
+      </div>
+    </div>
+  </div>`;
+  return { subject: "Finish signing up for Taskify", html };
+}
