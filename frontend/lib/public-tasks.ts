@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "crypto";
 import { createPublicClient, fallback, formatUnits, http, parseAbi } from "viem";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { MEZO_RPC_URLS } from "@/lib/rpc";
@@ -14,16 +15,22 @@ import { NOT_VISIBLE } from "@/lib/moderation";
 
 export interface PublicTask {
   id: number;
-  title: string;
+  title: string | null;    // null when listed is false
   kind: "development" | "community";
   status: string;          // OPEN, ASSIGNED, IN_PROGRESS, SUBMITTED, FUNDS_RELEASED, CANCELLED, EXPIRED, GRANT_PENDING, GRANT_REJECTED
-  reward: string;          // full escrowed reward, e.g. "50" or "12.5"
+  listed: boolean;         // shown on Taskify: screened, not held for review or removed by an admin
+  funded: boolean;         // the reward is locked in the contract (false only for grant tasks still in, or rejected by, the vote)
+  acceptingEntries: boolean; // OPEN and before the deadline, as of the last refresh
+  reward: string;          // total reward the creator locked, before Taskify's fee, e.g. "50" or "12.5"
+  rewardNet: string;       // total that will be paid out, after the fee
+  rewardPerWinner: string; // rewardNet split across every winner slot (community) or rewardNet (development)
   token: "MUSD" | "MEZO" | null;
-  winners: number | null;  // community tasks: how many people get paid
-  deadline: number | null; // unix seconds, null when not set yet
+  winners: number | null;  // community tasks: max number of people who get paid
+  deadline: number | null; // unix seconds; null only for a grant task whose vote hasn't passed
   createdAt: number;       // unix seconds
-  creator: string;         // display name, on-chain username, or short address
-  snippet: string;         // plain-text start of the description
+  updatedAt: number;       // unix seconds: when any other field in this object last changed
+  creator: string | null;  // display name, on-chain username, or short address; null when listed is false
+  snippet: string | null;  // plain-text start of the description; null when listed is false
   url: string;
   // Filled in once status is FUNDS_RELEASED:
   paidTo: string[] | null; // display names (or short addresses) of whoever was paid
@@ -44,6 +51,9 @@ const FEE_ABI = parseAbi([
   "function SELF_FUNDED_FEE_BPS() view returns (uint256)",
   "function GRANT_FUNDED_FEE_BPS() view returns (uint256)",
 ]);
+
+// How long after creation a task waits before it is listed (see listed above).
+const SETTLE_SECONDS = 120;
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
@@ -111,25 +121,29 @@ async function buildPublicTasks(): Promise<PublicTask[]> {
     };
   }).filter((t) => t.creator !== ZERO);
 
-  // Leave out tasks held for review or removed by an admin (lib/moderation.ts).
-  // If the lookup fails, fail closed rather than publish them. A missing table
-  // (migration 0020 not run yet) just means nothing has been moderated.
-  let raw = allRaw;
+  // Tasks held for review or removed by an admin (lib/moderation.ts) stay in
+  // the feed as listed: false with their text left out, so an integration
+  // that already posted one learns it should take it down. If the lookup
+  // fails, fail closed rather than publish them. A missing table (migration
+  // 0020 not run yet) just means nothing has been moderated.
+  const raw = allRaw;
+  const hiddenIds = new Set<number>();
   if (supabaseAdmin) {
     const { data: hidden, error } = await supabaseAdmin.from("task_moderation").select("task_id").in("status", NOT_VISIBLE as string[]);
     if (error && error.code !== "42P01" && error.code !== "PGRST205") throw new Error(`moderation lookup failed: ${error.message}`);
-    const hiddenIds = new Set((hidden ?? []).map((h) => Number(h.task_id)));
-    raw = allRaw.filter((t) => !hiddenIds.has(t.id));
+    for (const h of hidden ?? []) hiddenIds.add(Number(h.task_id));
   }
+  const nowSec = Math.floor(Date.now() / 1000);
 
   // Off-chain extras: descriptions, payout records, display names.
   const descriptions = new Map<number, string>();
+  const contentUpdatedAt = new Map<number, number>();
   const devPayoutTx = new Map<number, string>();
   const winnersByTask = new Map<number, { addresses: string[]; tx: string | null }>();
   if (supabaseAdmin) {
     const paidIds = raw.filter((t) => t.status === "FUNDS_RELEASED").map((t) => t.id);
     const [content, devSubs, winners] = await Promise.all([
-      supabaseAdmin.from("task_content").select("task_id, description"),
+      supabaseAdmin.from("task_content").select("task_id, description, updated_at"),
       paidIds.length
         ? supabaseAdmin.from("task_submissions").select("task_id, payout_tx_hash").in("task_id", paidIds)
         : Promise.resolve({ data: [] as { task_id: number; payout_tx_hash: string | null }[] }),
@@ -137,7 +151,10 @@ async function buildPublicTasks(): Promise<PublicTask[]> {
         ? supabaseAdmin.from("community_submissions").select("task_id, participant_address, payout_tx_hash").eq("is_winner", true).in("task_id", paidIds)
         : Promise.resolve({ data: [] as { task_id: number; participant_address: string; payout_tx_hash: string | null }[] }),
     ]);
-    for (const c of content.data ?? []) descriptions.set(Number(c.task_id), c.description ?? "");
+    for (const c of content.data ?? []) {
+      descriptions.set(Number(c.task_id), c.description ?? "");
+      if (c.updated_at) contentUpdatedAt.set(Number(c.task_id), Math.floor(new Date(c.updated_at).getTime() / 1000));
+    }
     for (const s of devSubs.data ?? []) if (s.payout_tx_hash) devPayoutTx.set(Number(s.task_id), s.payout_tx_hash);
     for (const w of winners.data ?? []) {
       const entry = winnersByTask.get(Number(w.task_id)) ?? { addresses: [], tx: null };
@@ -158,8 +175,8 @@ async function buildPublicTasks(): Promise<PublicTask[]> {
   const names = await resolveNames(client, [...people]);
   const nameOf = (a: string) => names.get(a) || short(a);
 
-  return raw
-    .map((t): PublicTask => {
+  const tasks = raw
+    .map((t): Omit<PublicTask, "updatedAt"> => {
       const decimals = MUSD_DECIMALS; // MUSD and MEZO are both 18 decimals
       const net = t.amount - (t.amount * (t.grantFunded ? grantFeeBps : selfFeeBps)) / BigInt(10000);
 
@@ -181,18 +198,32 @@ async function buildPublicTasks(): Promise<PublicTask[]> {
         }
       }
 
+      const inVote = t.status === "GRANT_PENDING" || t.status === "GRANT_REJECTED";
+      // A grant task's deadline field holds the vote's end until the vote
+      // passes; the work deadline is only set then.
+      const deadline = !inVote && t.deadline > 0 ? t.deadline : null;
+      // New tasks are listed once they're SETTLE_SECONDS old, so the
+      // description (saved just after the on-chain create) has been screened.
+      const listed = !hiddenIds.has(t.id) && nowSec - t.createdAt >= SETTLE_SECONDS;
+      const slots = t.community && t.maxWinners > 0 ? BigInt(t.maxWinners) : BigInt(1);
+
       return {
         id: t.id,
-        title: t.title,
+        title: listed ? t.title : null,
         kind: t.community ? "community" : "development",
         status: t.status,
+        listed,
+        funded: !inVote,
+        acceptingEntries: t.status === "OPEN" && deadline !== null && nowSec < deadline,
         reward: formatUnits(t.amount, decimals),
+        rewardNet: formatUnits(net, decimals),
+        rewardPerWinner: formatUnits(net / slots, decimals),
         token: t.token === MUSD_ADDRESS.toLowerCase() ? "MUSD" : t.token === MEZO_ADDRESS?.toLowerCase() ? "MEZO" : null,
         winners: t.community ? t.maxWinners : null,
-        deadline: t.deadline > 0 ? t.deadline : null,
+        deadline,
         createdAt: t.createdAt,
-        creator: nameOf(t.creator),
-        snippet: plainSnippet(descriptions.get(t.id), 200),
+        creator: listed ? nameOf(t.creator) : null,
+        snippet: listed ? plainSnippet(descriptions.get(t.id), 200) : null,
         url: `${SITE_URL}/tasks/${t.id}`,
         paidTo,
         paidEach,
@@ -200,6 +231,50 @@ async function buildPublicTasks(): Promise<PublicTask[]> {
       };
     })
     .sort((a, b) => b.id - a.id);
+
+  return stampUpdatedAt(tasks, (t) => Math.max(t.createdAt, contentUpdatedAt.get(t.id) ?? 0));
+}
+
+// The contract keeps no "last changed" time, so updatedAt is when this feed
+// first saw the task's current fields: each refresh hashes every task and
+// stores the hash in public_task_versions (migration 0025); a different hash
+// means the task changed, and updatedAt becomes now. A task seen for the first
+// time is stamped now, except on the very first refresh, which starts each
+// task at its creation or last description edit. Without the table, that
+// fallback is all updatedAt can be.
+async function stampUpdatedAt(
+  tasks: Omit<PublicTask, "updatedAt">[],
+  initial: (t: Omit<PublicTask, "updatedAt">) => number,
+): Promise<PublicTask[]> {
+  const hashOf = (t: Omit<PublicTask, "updatedAt">) => createHash("sha256").update(JSON.stringify(t)).digest("hex");
+  const fallback = () => tasks.map((t) => ({ ...t, updatedAt: initial(t) }));
+  if (!supabaseAdmin || tasks.length === 0) return fallback();
+
+  const { data: stored, error } = await supabaseAdmin.from("public_task_versions").select("task_id, hash, updated_at");
+  if (error) {
+    if (error.code !== "42P01" && error.code !== "PGRST205") console.error("[public-tasks] versions lookup failed:", error.message);
+    return fallback();
+  }
+  const byId = new Map((stored ?? []).map((r) => [Number(r.task_id), r as { hash: string; updated_at: string }]));
+
+  const now = new Date();
+  const changed: { task_id: number; hash: string; updated_at: string }[] = [];
+  const result = tasks.map((t) => {
+    const hash = hashOf(t);
+    const prev = byId.get(t.id);
+    if (prev && prev.hash === hash) return { ...t, updatedAt: Math.floor(new Date(prev.updated_at).getTime() / 1000) };
+    // Only the very first refresh (empty table) backdates. After that a task
+    // seen for the first time is stamped now, so a client polling with
+    // updated_since can't miss it behind changes it has already seen.
+    const at = prev || byId.size > 0 ? now : new Date(initial(t) * 1000);
+    changed.push({ task_id: t.id, hash, updated_at: at.toISOString() });
+    return { ...t, updatedAt: Math.floor(at.getTime() / 1000) };
+  });
+  if (changed.length > 0) {
+    const { error: writeError } = await supabaseAdmin.from("public_task_versions").upsert(changed, { onConflict: "task_id" });
+    if (writeError) console.error("[public-tasks] versions write failed:", writeError.message);
+  }
+  return result;
 }
 
 /** address -> display name, falling back to the on-chain username. */
