@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPublicTasks } from "@/lib/public-tasks";
 import { STATUS_NAME } from "@/lib/taskify";
 
-// Public, read-only task feed for integrations such as the Mezo Discord bot.
+// Public, read-only task feed, original unversioned form. Kept so existing
+// integrations keep working; new ones should use /api/public/v1/tasks.
 //
 //   GET /api/public/tasks                 every task, newest first
 //   GET /api/public/tasks?status=open     only tasks with that status (case-insensitive)
@@ -24,7 +25,9 @@ export async function GET(req: NextRequest) {
 
   try {
     const all = await getPublicTasks();
-    const tasks = status ? all.filter((t) => t.status === status) : all;
+    // This version never showed held or removed tasks, so it still doesn't.
+    const listed = all.filter((t) => t.listed);
+    const tasks = status ? listed.filter((t) => t.status === status) : listed;
     return NextResponse.json(
       { tasks },
       {
