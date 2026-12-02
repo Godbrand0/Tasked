@@ -4,6 +4,7 @@ import { requireCaller } from "@/lib/verify-caller";
 import { getTaskCreator } from "@/lib/task-onchain";
 import { MAX_DESCRIPTION_LENGTH } from "@/lib/constants";
 import { screenTask } from "@/lib/moderation";
+import { isTaskImageUrl, MAX_TASK_IMAGES } from "@/lib/task-images";
 
 // Rich task content the contract deliberately doesn't store — Taskify.sol's
 // Task struct only has `title`. See supabase/schema.sql: task_content.
@@ -81,7 +82,8 @@ export async function POST(req: NextRequest) {
     row.tags = Array.isArray(body.tags) ? body.tags.filter((t: unknown) => typeof t === "string") : [];
   }
   if (has("images")) {
-    row.images = Array.isArray(body.images) ? body.images.filter((i: unknown) => typeof i === "string") : [];
+    // Only files uploaded through /api/task-images; never an arbitrary URL.
+    row.images = Array.isArray(body.images) ? body.images.filter(isTaskImageUrl).slice(0, MAX_TASK_IMAGES) : [];
   }
   if (has("githubRepoUrl")) {
     row.github_repo_url = typeof body.githubRepoUrl === "string" && body.githubRepoUrl.trim()

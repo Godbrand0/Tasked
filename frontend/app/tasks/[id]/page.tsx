@@ -70,6 +70,7 @@ interface LiveFeedback {
 import { useWallet, formatAddress } from "@/lib/wallet-context";
 import Address from "@/components/ui/Address";
 import { authedFetch } from "@/lib/authed-fetch";
+import { isTaskImageUrl, MAX_TASK_IMAGES, taskImageProblem } from "@/lib/task-images";
 
 const LIFECYCLE = ["GRANT_PENDING", "OPEN", "ASSIGNED", "IN_PROGRESS", "SUBMITTED", "FUNDS_RELEASED"];
 
@@ -131,6 +132,62 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
       setDescriptionSaveError(formatContractError(err, "Failed to save description"));
     } finally {
       setSavingDescription(false);
+    }
+  }
+
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState("");
+
+  function setImagesLocally(images: string[]) {
+    setOffchainContent(prev => prev
+      ? { ...prev, images }
+      : { description: "", tags: [], github_repo_url: null, grant_justification: null, images });
+  }
+
+  async function addImages(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    if (imageInputRef.current) imageInputRef.current.value = "";
+    if (files.length === 0) return;
+    setImageBusy(true);
+    setImageError("");
+    const problems: string[] = [];
+    // One at a time: the API appends to the task's list (see app/api/task-images/route.ts).
+    for (const file of files) {
+      const problem = taskImageProblem(file);
+      if (problem) { problems.push(problem); continue; }
+      try {
+        const form = new FormData();
+        form.append("taskId", String(taskId));
+        form.append("file", file);
+        const res = await authedFetch("/api/task-images", { method: "POST", body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { problems.push(data.error ?? `Couldn't upload ${file.name}.`); if (res.status === 409) break; continue; }
+        setImagesLocally(data.images);
+      } catch {
+        problems.push(`Couldn't upload ${file.name}.`);
+      }
+    }
+    setImageError(problems.join(" "));
+    setImageBusy(false);
+  }
+
+  async function removeTaskImage(url: string) {
+    setImageBusy(true);
+    setImageError("");
+    try {
+      const res = await authedFetch("/api/task-images", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskId, url }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Couldn't remove that image.");
+      setImagesLocally(data.images);
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : "Couldn't remove that image.");
+    } finally {
+      setImageBusy(false);
     }
   }
 
@@ -916,16 +973,57 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               </Section>
             )}
 
-            {/* Images */}
-            {task.images && task.images.length > 0 && (
-              <Section title="Attachments">
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }}>
-                  {task.images.map((url, i) => (
-                    <img key={i} src={url} alt={`Attachment ${i + 1}`} style={{ width: "100%", borderRadius: 10, border: "1px solid var(--border)" }} />
-                  ))}
-                </div>
-              </Section>
-            )}
+            {/* Images: shown to everyone; the creator can add and remove them here */}
+            {(() => {
+              const shown = (task.images ?? []).filter(isTaskImageUrl);
+              const canEdit = address?.toLowerCase() === task.creator.toLowerCase();
+              if (shown.length === 0 && !canEdit) return null;
+              return (
+                <Section title="Attachments">
+                  {shown.length > 0 && (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }}>
+                      {shown.map((url, i) => (
+                        <div key={url} style={{ position: "relative" }}>
+                          <a href={url} target="_blank" rel="noopener noreferrer" title="Open full size" style={{ display: "block" }}>
+                            <img src={url} alt={`Attachment ${i + 1}`} loading="lazy" style={{ display: "block", width: "100%", borderRadius: 10, border: "1px solid var(--border)" }} />
+                          </a>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              disabled={imageBusy}
+                              onClick={() => removeTaskImage(url)}
+                              aria-label={`Remove attachment ${i + 1}`}
+                              className="btn-motion"
+                              style={{ position: "absolute", top: 6, right: 6, width: 26, height: 26, borderRadius: "50%", background: "rgba(0,0,0,0.7)", border: "none", color: "#fff", cursor: imageBusy ? "default" : "pointer", fontSize: 16, lineHeight: 1 }}>
+                              ×
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {canEdit && (
+                    <div style={{ marginTop: shown.length > 0 ? 12 : 0 }}>
+                      <input ref={imageInputRef} type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" onChange={addImages} style={{ display: "none" }} />
+                      {shown.length < MAX_TASK_IMAGES ? (
+                        <button
+                          type="button"
+                          disabled={imageBusy}
+                          onClick={() => imageInputRef.current?.click()}
+                          className="btn-motion"
+                          style={{ background: "var(--neutral-tint)", color: "var(--text-muted)", fontWeight: 600, fontSize: 13, padding: "8px 18px", borderRadius: 8, border: "1px solid var(--border)", cursor: imageBusy ? "default" : "pointer", opacity: imageBusy ? 0.6 : 1 }}>
+                          {imageBusy ? "Uploading…" : shown.length === 0 ? "Add images" : "Add more images"}
+                        </button>
+                      ) : null}
+                      <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 6 }}>
+                        {shown.length}/{MAX_TASK_IMAGES} images. PNG, JPG, GIF or WebP, up to 4 MB each.
+                      </div>
+                      {imageError && <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 6 }}>{imageError}</div>}
+                    </div>
+                  )}
+                </Section>
+              );
+            })()}
 
             {/* Tags */}
             {task.tags && task.tags.length > 0 && (
