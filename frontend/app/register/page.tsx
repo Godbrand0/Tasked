@@ -57,17 +57,17 @@ function RegisterPageInner() {
   // Signed proof of the Google/email identity; /api/profile only stores google_* from it.
   const [linkProof, setLinkProof] = useState("");
   const { ready: privyReady, authenticated: privyAuthed, user: privyUser, getAccessToken } = usePrivy();
-  // Email-only logins get no gas top-up (a throwaway email is free to fake), but
-  // linking a Google account earns one — see /api/identity/me.
-  const [canLinkGoogleForGas, setCanLinkGoogleForGas] = useState(false);
   const [linkError, setLinkError] = useState("");
-  const { linkGoogle } = useLinkAccount({
+  // Wallet-only logins verify with Google or, if they'd rather (or their Google
+  // already belongs to another login), with an email code. Either is linked
+  // into the Privy login and earns the one-time gas top-up (/api/identity/me).
+  const { linkGoogle, linkEmail } = useLinkAccount({
     onError: (err) => {
       const code = String(err);
       if (code === "oauth_user_denied" || code === "exited_link_flow") return;
       setLinkError(code === "linked_to_another_user"
-        ? "That Google account already has its own Taskify login, so it can't be added to this wallet. Use a different Google account, or sign out and use “Sign in with Google”."
-        : `Couldn't link Google (${code.replace(/_/g, " ")}). Try again.`);
+        ? "That account already has its own Taskify login, so it can't be added to this wallet. Try a different one, or sign out and sign in with it instead."
+        : `Couldn't link that account (${code.replace(/_/g, " ")}). Try again.`);
     },
   });
   // Changes when an account is linked, so the identity below is re-read (Google now wins).
@@ -94,33 +94,41 @@ function RegisterPageInner() {
   // identity instead of asking for a second, unrelated Google sign-in (which
   // would let someone log in as Gmail A and register as Gmail B). Wallet-only
   // logins (MetaMask/Rabby) get identity:null and keep the Google step below.
+  // Reads the verified identity and a fresh gas grant (they expire after 30
+  // minutes, so ensureGas asks again right before the top-up).
+  async function loadIdentity(): Promise<{ identity: { email: string; name: string } | null; gasGrant: string | null; linkProof?: string | null } | null> {
+    if (!address) return null;
+    try {
+      const token = await getAccessToken();
+      if (!token) return null;
+      const res = await fetch("/api/identity/me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ address }),
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (err) {
+      console.error("[identity-me] failed:", err);
+      return null;
+    }
+  }
+
   useEffect(() => {
     if (!privyReady || !privyAuthed || !address) return;
     let cancelled = false;
     (async () => {
-      try {
-        const token = await getAccessToken();
-        if (!token) return;
-        const res = await fetch("/api/identity/me", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ address }),
-        });
-        if (!res.ok) return;
-        const data: { identity: { email: string; name: string } | null; gasGrant: string | null; linkProof?: string | null; canClaimGasByLinkingGoogle?: boolean } = await res.json();
-        if (cancelled || !data.identity) return;
-        setGoogleEmail(data.identity.email);
-        setGoogleName(data.identity.name);
-        setGoogleAvatar("");
-        setGoogleVerified(true);
-        setGasGrant(data.gasGrant ?? "");
-        setLinkProof(data.linkProof ?? "");
-        setCanLinkGoogleForGas(Boolean(data.canClaimGasByLinkingGoogle) && !data.gasGrant);
-      } catch (err) {
-        console.error("[identity-me] failed:", err);
-      }
+      const data = await loadIdentity();
+      if (cancelled || !data?.identity) return;
+      setGoogleEmail(data.identity.email);
+      setGoogleName(data.identity.name);
+      setGoogleAvatar("");
+      setGoogleVerified(true);
+      setGasGrant(data.gasGrant ?? "");
+      setLinkProof(data.linkProof ?? "");
     })();
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [privyReady, privyAuthed, address, getAccessToken, linkedAccountCount]);
 
   // Read Google profile back from OAuth callback redirect
@@ -159,6 +167,12 @@ function RegisterPageInner() {
   // identity effect above re-runs on the new linked account and fills in the
   // Gmail, gas grant and link proof. Without a session, fall back to the
   // standalone Google OAuth.
+  function handleEmailConnect() {
+    setGoogleError("");
+    setLinkError("");
+    linkEmail();
+  }
+
   function handleGoogleConnect() {
     setGoogleError("");
     setLinkError("");
@@ -175,7 +189,14 @@ function RegisterPageInner() {
     let balance = await refetchNativeBalance();
     if (balance > BigInt(0)) return true;
 
-    if (!gasGrant) {
+    // The grant from page load may have expired while the user picked a role.
+    let grant = gasGrant;
+    if (privyAuthed) {
+      const fresh = await loadIdentity();
+      if (fresh?.gasGrant) grant = fresh.gasGrant;
+    }
+
+    if (!grant) {
       // Sponsorship isn't available — the user genuinely needs to fund the wallet.
       setNeedsGasHelp(true);
       return false;
@@ -184,7 +205,7 @@ function RegisterPageInner() {
     const res = await fetch("/api/gas-drip", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ address, gasGrant }),
+      body: JSON.stringify({ address, gasGrant: grant }),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -326,10 +347,10 @@ function RegisterPageInner() {
                 </div>
                 <div>
                   <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>
-                    Connect Google <span style={{ color: "var(--danger)" }}>*</span>
+                    Verify your email <span style={{ color: "var(--danger)" }}>*</span>
                   </div>
                   <div style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.6 }}>
-                    Required: your Google account becomes your Taskify identity. GitHub and X are optional and can be linked later from Settings.
+                    Use Google or any email address. It becomes your Taskify identity, gets you free network fees for your first actions, and is where we send notifications. GitHub and X are optional and can be linked later from Settings.
                   </div>
                 </div>
                 {linkError && (
@@ -348,6 +369,14 @@ function RegisterPageInner() {
                   style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, background: "var(--text)", color: "var(--bg)", fontWeight: 700, fontSize: 14, padding: "12px 20px", borderRadius: 10, border: "none", cursor: "pointer" }}>
                   Continue with Google
                 </button>
+                {privyAuthed && (
+                  <button
+                    onClick={handleEmailConnect}
+                    className="btn-motion"
+                    style={{ width: "100%", background: "transparent", color: "var(--text)", fontWeight: 700, fontSize: 14, padding: "12px 20px", borderRadius: 10, border: "1px solid var(--border-strong)", cursor: "pointer" }}>
+                    Use email instead
+                  </button>
+                )}
               </div>
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -366,20 +395,6 @@ function RegisterPageInner() {
               </div>
             )}
           </div>
-
-          {hasIdentity && canLinkGoogleForGas && (
-            <div style={{ background: "color-mix(in srgb, var(--primary) 6%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)", borderRadius: 14, padding: 18 }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 4 }}>Get a free gas top-up</div>
-              <div style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.6, marginBottom: 12 }}>
-                Every action on Mezo needs a little BTC for network fees. Link a Google account and we'll send a one-time top-up to your new wallet, enough for your first few actions. Skip it and you'll need to add BTC yourself before registering.
-              </div>
-              {linkError && <div style={{ fontSize: 12, color: "var(--danger)", marginBottom: 10 }}>{linkError}</div>}
-              <button type="button" onClick={() => { setLinkError(""); linkGoogle(); }} className="btn-motion"
-                style={{ background: "var(--text)", color: "var(--bg)", fontWeight: 700, fontSize: 13, padding: "10px 16px", borderRadius: 10, border: "none", cursor: "pointer" }}>
-                Link Google for gas
-              </button>
-            </div>
-          )}
 
           <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
             <button
@@ -456,7 +471,7 @@ function RegisterPageInner() {
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 28, marginBottom: 20 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 20 }}>Registration Summary</div>
             {[
-              { label: "Google Account", value: googleEmail },
+              { label: "Email", value: googleEmail },
               { label: "Role", value: selectedRole.title },
               ...(role === "contributor" ? [{ label: "Experience", value: `${TIERS[experienceLevel].label} (Tier ${experienceLevel})` }] : []),
             ].map(({ label, value }) => (
