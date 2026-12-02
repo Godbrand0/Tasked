@@ -15,6 +15,7 @@ import { isAdmin } from "@/lib/admins";
 import { useAllTasks } from "@/lib/use-taskify";
 import { TASK_REASONS, CREATOR_REASONS } from "@/lib/moderation-reasons";
 import AnalyticsPanel from "@/components/admin/AnalyticsPanel";
+import SignupsPanel from "@/components/admin/SignupsPanel";
 
 // Moderation dashboard for the wallets in lib/admins.ts. The API re-checks
 // every request (app/api/admin/moderation), so this page's own admin check is
@@ -25,7 +26,7 @@ interface Report { id: string; kind: "task" | "creator"; task_id: number; target
 interface Standing { address: string; status: "warned" | "blocked"; note: string | null; updated_at: string }
 interface Queue { tasks: ModRow[]; reports: Report[]; standings: Standing[]; keywords: string[] }
 
-type Tab = "analytics" | "review" | "reports" | "removed" | "creators" | "keywords";
+type Tab = "analytics" | "signups" | "review" | "reports" | "removed" | "creators" | "keywords";
 
 const REASON_LABELS: Record<string, string> = { ...TASK_REASONS, ...CREATOR_REASONS };
 
@@ -103,6 +104,7 @@ export default function AdminPage() {
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "analytics", label: "Analytics" },
+    { id: "signups", label: "Sign-ups" },
     { id: "review", label: "Review queue", count: pending.length },
     { id: "reports", label: "Reports", count: openReports.length },
     { id: "removed", label: "Removed", count: removed.length },
@@ -123,6 +125,8 @@ export default function AdminPage() {
         <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 24px", lineHeight: 1.6 }}>
           {tab === "analytics"
             ? "How Taskify is doing. Task and money numbers come straight from the contract."
+            : tab === "signups"
+            ? "People who started signing up and didn't finish."
             : "Removing a task only hides it on Taskify. Its reward stays locked in the contract until the creator cancels it."}
         </p>
 
@@ -141,11 +145,12 @@ export default function AdminPage() {
         </div>
 
         {tab === "analytics" && address && <AnalyticsPanel tasks={onchainTasks} address={address} />}
+        {tab === "signups" && address && <SignupsPanel address={address} />}
 
-        {tab !== "analytics" && actionError && <p role="alert" style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>{actionError}</p>}
-        {tab !== "analytics" && loadError && <p role="alert" style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>{loadError}</p>}
+        {tab !== "analytics" && tab !== "signups" && actionError && <p role="alert" style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>{actionError}</p>}
+        {tab !== "analytics" && tab !== "signups" && loadError && <p role="alert" style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>{loadError}</p>}
 
-        {tab === "analytics" ? null : !queue ? (
+        {tab === "analytics" || tab === "signups" ? null : !queue ? (
           !loadError && <LoadingState label="Loading moderation queue…" />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
