@@ -100,6 +100,15 @@ export async function POST(req: NextRequest) {
     emailChanged = (update.email ?? null) !== previous;
     if (emailChanged) update.email_verified = false;
   }
+  // The Google/email identity in a link proof was verified by Google or
+  // Privy, so the same address as the notification email (what /register
+  // saves) needs no confirmation link. Non-proof google_email values were
+  // dropped above, so a google_email here came from a proof.
+  const provenEmail = typeof update.google_email === "string" ? update.google_email.trim().toLowerCase() : null;
+  if (emailChanged && provenEmail && update.email === provenEmail) {
+    update.email_verified = true;
+    emailChanged = false;
+  }
 
   const { data, error } = await supabaseAdmin
     .from("profiles")

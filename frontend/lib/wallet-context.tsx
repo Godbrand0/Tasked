@@ -365,7 +365,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setGoogleEmail(data.googleEmail);
     setGoogleName(data.googleName ?? "");
     setGoogleAvatar(data.googleAvatar ?? "");
-    syncProfile(address, {
+    // Saved before the welcome email below, which is sent to this address.
+    const registeredAddress = address;
+    void saveProfile(registeredAddress, {
       google_email: data.googleEmail || null,
       google_name: data.googleName || null,
       google_avatar_url: data.googleAvatar || null,
@@ -375,7 +377,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       email: data.googleEmail || null,
       // The server only stores google_* from this signed proof.
       link_proof: data.linkProof || undefined,
-    });
+    })
+      .catch(() => {})
+      // One-time welcome email (app/api/welcome-email). Best-effort: the
+      // account is already registered whether or not it goes out.
+      .then(() => authedFetch("/api/welcome-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address: registeredAddress }),
+      }))
+      .catch(() => {});
     await refetchUser();
   }
 
