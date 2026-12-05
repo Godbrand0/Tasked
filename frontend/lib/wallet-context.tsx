@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
-import { useAccount, useBalance, useReadContract } from "wagmi";
+import { useAccount, useBalance, useDisconnect, useReadContract } from "wagmi";
 import { useCreateWallet, usePrivy, useWallets } from "@privy-io/react-auth";
 import { useSetActiveWallet } from "@privy-io/wagmi";
 import { formatUnits } from "viem";
@@ -135,6 +135,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const { createWallet } = useCreateWallet();
   const { wallets, ready: walletsReady } = useWallets();
   const { setActiveWallet } = useSetActiveWallet();
+  const { disconnectAsync: wagmiDisconnect } = useDisconnect();
   const creatingWallet = useRef(false);
   const [identityConflict, setIdentityConflict] = useState<string | null>(null);
   const { send } = useTaskifyTx();
@@ -305,15 +306,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   async function signInWithWallet() {
     // loginOrLink signs in with this wallet when there's no session, or links
     // it to the current login when there is one. Either way Privy asks the
-    // wallet for a signature.
-    if (activeConnected) await activeConnected.loginOrLink();
-    else login();
+    // wallet for a signature. Only an external wallet (MetaMask etc.) can do
+    // that on its own: a Privy embedded wallet can't sign without a session.
+    if (activeConnected && activeConnected.walletClientType !== "privy") {
+      await activeConnected.loginOrLink();
+      return;
+    }
+    // No usable wallet: typically wagmi remembered an embedded wallet from a
+    // session that has since expired. Drop that stale connection first, or
+    // the site keeps showing a connected wallet nobody can sign with, then
+    // open the normal sign-in (Google / email / wallet).
+    if (!authenticated && isConnected) await wagmiDisconnect().catch(() => {});
+    login();
   }
 
-  function handleDisconnect() {
-    // Privy ignores wagmi's useDisconnect; logout() ends the Privy session and
-    // disconnects the wagmi connector with it.
-    void logout();
+  async function handleDisconnect() {
+    // logout() ends the Privy session and disconnects the wagmi connector with
+    // it. With no session (expired) logout() has nothing to end and leaves
+    // wagmi's remembered connection behind, so disconnect wagmi directly too.
+    await logout().catch(() => {});
+    await wagmiDisconnect().catch(() => {});
   }
 
   // Best-effort sync to the off-chain profiles table (bio, linked-handle
