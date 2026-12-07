@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { requireCaller } from "@/lib/verify-caller";
-import { getCommunityJoin, getTaskCreator } from "@/lib/task-onchain";
+import { formatUnits } from "viem";
+import { getCommunityJoin, getTaskCreator, getWinnersPayout } from "@/lib/task-onchain";
+import { MEZO_ADDRESS, MUSD_ADDRESS } from "@/lib/taskify";
+import { formatMUSD } from "@/lib/constants";
 import { notify } from "@/lib/notifications";
 
 // Community-task join + proof-of-participation link. Mirrors
@@ -126,40 +128,78 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ submission: data }, { status: 201 });
 }
 
-// Marks the given addresses as winners for a task (creator selecting up to
-// maxWinners after reviewing submissions — mirrors selectWinners() on-chain).
+// Records a community task's winners in the database from the on-chain
+// selectWinners() payout, then notifies each winner. Needs no login: the
+// winners are read from the chain (the tx receipt when `txHash` is given,
+// otherwise a historical search), so a caller can't mark anyone a winner who
+// wasn't actually paid. Safe to call repeatedly: only rows that aren't
+// already winners are updated, and only those get a notification, so the task
+// page can call this to repair a payout whose save failed after the tx went
+// through.
 export async function PATCH(req: NextRequest) {
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 503 });
   }
 
   const body = await req.json().catch(() => null);
-  const taskId = body?.taskId;
-  const winners: unknown = body?.winners;
+  const taskId = Number(body?.taskId);
   const txHash = typeof body?.txHash === "string" ? body.txHash : null;
-
-  if (!taskId || !Array.isArray(winners) || winners.length === 0 || !winners.every(w => typeof w === "string")) {
-    return NextResponse.json({ error: "taskId and a non-empty winners array of addresses are required" }, { status: 400 });
+  if (!Number.isInteger(taskId) || taskId < 1) {
+    return NextResponse.json({ error: "taskId is required" }, { status: 400 });
   }
-  // Only the task's on-chain creator may do this.
-  const creator = await getTaskCreator(taskId);
-  if (!creator) {
-    return NextResponse.json({ error: "Couldn't find this task on-chain yet. Try again in a moment." }, { status: 409 });
+
+  const select = "task_id, participant_address, proof_url, joined_at, is_winner, payout_tx_hash";
+
+  // Already recorded: nothing to look up on-chain.
+  const { data: recorded } = await supabaseAdmin
+    .from("community_submissions").select(select).eq("task_id", taskId).eq("is_winner", true);
+  if (recorded && recorded.length > 0 && !txHash) {
+    return NextResponse.json({ submissions: recorded });
   }
-  const deniedCreator = await requireCaller(req, creator);
-  if (deniedCreator) return deniedCreator;
 
-  const lowered = winners.map(w => w.toLowerCase());
+  const payout = await getWinnersPayout(taskId, txHash);
+  if (!payout) {
+    return NextResponse.json({ error: "Couldn't find this task's payout on-chain yet. Try again in a moment." }, { status: 409 });
+  }
 
-  const { data, error } = await supabaseAdmin
+  // Flip only rows that aren't winners yet; the returned rows are the ones this
+  // call changed, which is what makes the notifications below send once.
+  const { data: flipped, error } = await supabaseAdmin
     .from("community_submissions")
-    .update({ is_winner: true, payout_tx_hash: txHash })
+    .update({ is_winner: true, payout_tx_hash: payout.txHash })
     .eq("task_id", taskId)
-    .in("participant_address", lowered)
-    .select("task_id, participant_address, proof_url, joined_at, is_winner, payout_tx_hash");
-
+    .eq("is_winner", false)
+    .in("participant_address", payout.winners)
+    .select(select);
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  return NextResponse.json({ submissions: data });
+
+  // A winner who joined on-chain but whose join never reached the database.
+  const { data: existingRows } = await supabaseAdmin
+    .from("community_submissions").select("participant_address").eq("task_id", taskId).in("participant_address", payout.winners);
+  const known = new Set((existingRows ?? []).map(r => r.participant_address));
+  const inserted: string[] = [];
+  for (const winner of payout.winners.filter(w => !known.has(w))) {
+    const join = await getCommunityJoin(taskId, winner);
+    if (!join) continue;
+    await ensureUserOnchainRow(winner);
+    const { data: row } = await supabaseAdmin.from("community_submissions").upsert(
+      { task_id: taskId, participant_address: winner, proof_url: join.proofUrl.slice(0, 500), joined_at: new Date(join.joinedAt * 1000).toISOString(), is_winner: true, payout_tx_hash: payout.txHash },
+      { onConflict: "task_id,participant_address", ignoreDuplicates: true },
+    ).select("participant_address").maybeSingle();
+    if (row) inserted.push(winner);
+  }
+
+  const symbol = payout.token === MUSD_ADDRESS.toLowerCase() ? "MUSD" : payout.token === MEZO_ADDRESS?.toLowerCase() ? "MEZO" : "";
+  const amount = `${formatMUSD(Number(formatUnits(payout.perWinnerAmount, 18)))} ${symbol}`.trim();
+  const creator = await getTaskCreator(taskId);
+  const newlyPaid = [...(flipped ?? []).map(r => r.participant_address as string), ...inserted];
+  await Promise.all(newlyPaid.map(winner =>
+    notify(winner, "funds_released", taskId, { taskTitle: payout.title, amount, actorAddress: creator ?? undefined }),
+  ));
+
+  const { data: winners } = await supabaseAdmin
+    .from("community_submissions").select(select).eq("task_id", taskId).eq("is_winner", true);
+  return NextResponse.json({ submissions: winners ?? [] });
 }
