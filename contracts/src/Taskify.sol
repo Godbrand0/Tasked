@@ -378,7 +378,9 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
         users[msg.sender] = User({
             username: username,
             role: role,
-            experienceLevel: role == Role.Contributor ? experienceLevel : 0,
+            // Role is only the user's default view now — anyone can both post
+            // and apply, so experience is kept regardless of which they picked.
+            experienceLevel: experienceLevel,
             tasksCompleted: 0,
             totalEarned: 0,
             githubVerified: githubVerified,
@@ -408,7 +410,6 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     function updateExperience(uint8 newTier) external {
         User storage user = users[msg.sender];
         if (user.role == Role.None) revert UserNotRegistered();
-        if (user.role != Role.Contributor) revert InvalidRole();
         if (newTier > TIER_EXPERT) revert InvalidExperience();
         if (block.timestamp < user.lastExperienceUpdate + EXPERIENCE_UPDATE_COOLDOWN) revert CooldownActive();
 
@@ -465,7 +466,6 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     ) external nonReentrant returns (uint256) {
         User storage user = users[msg.sender];
         if (user.role == Role.None) revert UserNotRegistered();
-        if (user.role != Role.Creator) revert InvalidRole();
         if (amount < MIN_TASK_AMOUNT) revert InvalidAmount();
         if (token != musd && token != mezo) revert InvalidToken();
         if (experienceMin > experienceMax) revert InvalidExperience();
@@ -510,7 +510,6 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     ) external nonReentrant returns (uint256) {
         User storage user = users[msg.sender];
         if (user.role == Role.None) revert UserNotRegistered();
-        if (user.role != Role.Creator) revert InvalidRole();
         if (amount < MIN_TASK_AMOUNT) revert InvalidAmount();
         if (token != musd && token != mezo) revert InvalidToken();
         if (maxWinners == 0 || maxWinners > 20) revert InvalidWinnerCount();
@@ -577,7 +576,6 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     ) external returns (uint256) {
         User storage user = users[msg.sender];
         if (user.role == Role.None) revert UserNotRegistered();
-        if (user.role != Role.Creator) revert InvalidRole();
         if (amount < MIN_TASK_AMOUNT) revert InvalidAmount();
         if (experienceMin > experienceMax) revert InvalidExperience();
         if (experienceMax > TIER_EXPERT) revert InvalidExperience();
@@ -713,7 +711,9 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
         if (task.creator == address(0)) revert TaskNotFound();
         if (task.kind != TaskKind.Development) revert TaskKindMismatch();
 
-        if (contributor.role != Role.Contributor) revert InvalidRole();
+        // Roles no longer gate who can apply, so this is what stops a creator
+        // from assigning (and paying) their own task to themselves.
+        if (task.creator == msg.sender) revert NotAuthorized();
         if (task.status != Status.Open) revert InvalidStatus();
         uint8 exp = contributor.experienceLevel;
         if (exp < task.experienceMin || exp > task.experienceMax) revert ExperienceMismatch();

@@ -71,11 +71,6 @@ function Reveal({ children, delay = 0, style }: { children: React.ReactNode; del
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 
-const ROLE_DASHBOARD: Record<string, string> = {
-  creator:     "/creator",
-  contributor: "/contributor",
-};
-
 const LANDING_NAV_LINKS: [string, string][] = [["/docs", "How it works"], ["#features", "Features"], ["/leaderboard", "Leaderboard"]];
 
 function LandingNavbar() {
@@ -95,7 +90,8 @@ function LandingNavbar() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const dashboardHref = role ? ROLE_DASHBOARD[role] : "/register";
+  // One dashboard for everyone; it opens on the tab matching their default view.
+  const dashboardHref = role ? "/dashboard" : "/register";
 
   return (
     <nav style={{ position: "sticky", top: 0, zIndex: 50, backdropFilter: "blur(16px)", background: "color-mix(in srgb, var(--bg) 85%, transparent)", borderBottom: "1px solid var(--border)" }}>

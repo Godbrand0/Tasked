@@ -576,4 +576,60 @@ contract TaskifyTest is Test {
         vm.expectRevert(Taskify.InvalidRole.selector);
         taskify.registerUser("alice", Taskify.Role.None, 0, false, false);
     }
+
+    /// @notice Roles are only a default view now: a wallet that registered as
+    /// a Contributor can post tasks, and one that registered as a Creator can
+    /// set an experience level and apply to someone else's task.
+    function test_EitherRoleCanPostAndApply() public {
+        vm.prank(alice);
+        taskify.registerUser("alice", Taskify.Role.Creator, 2, false, false);
+        vm.prank(bob);
+        taskify.registerUser("bob", Taskify.Role.Contributor, 2, false, false);
+
+        // Creator keeps the experience level they gave at registration.
+        (,, uint8 aliceExp,,,,,,) = taskify.users(alice);
+        assertEq(aliceExp, 2);
+
+        // Contributor posts a task.
+        musd.mint(1000e18, bob);
+        vm.startPrank(bob);
+        musd.approve(address(taskify), 1000e18);
+        uint256 taskId = taskify.createTask("Bob's task", 1000e18, address(musd), 0, 4, block.timestamp + 30 days);
+        vm.stopPrank();
+
+        // Creator applies to it, gets assigned and paid.
+        vm.prank(alice);
+        taskify.applyForTask(taskId);
+        vm.prank(bob);
+        taskify.assignTask(taskId, alice);
+        vm.prank(alice);
+        taskify.startTask(taskId);
+        vm.prank(alice);
+        taskify.submitTask(taskId);
+        vm.prank(bob);
+        taskify.approveAndRelease(taskId);
+        assertEq(musd.balanceOf(alice), 970e18);
+
+        // Creator can update their experience after the cooldown.
+        vm.warp(block.timestamp + 1 days);
+        vm.prank(alice);
+        taskify.updateExperience(3);
+        (,, aliceExp,,,,,,) = taskify.users(alice);
+        assertEq(aliceExp, 3);
+    }
+
+    /// @notice With roles no longer separating posters from applicants, a
+    /// creator must not be able to apply to (and so pay) their own task.
+    function test_CreatorCannotApplyToOwnTask() public {
+        vm.prank(alice);
+        taskify.registerUser("alice", Taskify.Role.Creator, 2, false, false);
+
+        musd.mint(1000e18, alice);
+        vm.startPrank(alice);
+        musd.approve(address(taskify), 1000e18);
+        uint256 taskId = taskify.createTask("Alice's task", 1000e18, address(musd), 0, 4, block.timestamp + 30 days);
+        vm.expectRevert(Taskify.NotAuthorized.selector);
+        taskify.applyForTask(taskId);
+        vm.stopPrank();
+    }
 }

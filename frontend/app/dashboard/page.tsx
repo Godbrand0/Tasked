@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "wagmi";
 import { formatUnits } from "viem";
@@ -12,7 +12,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
 import SocialLinksCard from "@/components/ui/SocialLinksCard";
 import { IconClipboard, IconSearch, IconTrophy, IconLandmark, IconBallot } from "@/components/icons";
-import { formatMUSD, formatEarnedBreakdown, TIERS, MUSD_DECIMALS, ROLE_LABELS } from "@/lib/constants";
+import { formatMUSD, formatEarnedBreakdown, TIERS, MUSD_DECIMALS } from "@/lib/constants";
 import { useWallet, formatAddress } from "@/lib/wallet-context";
 import { formatTokenAmount } from "@/lib/send-tokens";
 import Address from "@/components/ui/Address";
@@ -30,22 +30,25 @@ export default function DashboardPage() {
     [onchainTasks, usersByAddress]
   );
 
-  const myTasks = allTasks.filter((t) =>
-    role === "creator" ? (address && t.creator.toLowerCase() === address.toLowerCase()) : (address && t.assignee?.toLowerCase() === address.toLowerCase())
-  );
-  const activeTasks = myTasks.filter((t) => ["OPEN", "ASSIGNED", "IN_PROGRESS", "SUBMITTED", "GRANT_PENDING"].includes(t.status));
-  const completedTasks = myTasks.filter((t) => t.status === "FUNDS_RELEASED");
+  // Everyone can both post and work on tasks; the registered role only picks
+  // which tab opens first.
+  const [tabOverride, setTabOverride] = useState<"posted" | "working" | null>(null);
+  const tab = tabOverride ?? (role === "contributor" ? "working" : "posted");
+
+  const me = address?.toLowerCase();
+  const postedTasks = allTasks.filter((t) => me && t.creator.toLowerCase() === me);
+  const workingTasks = allTasks.filter((t) => me && t.assignee?.toLowerCase() === me);
+  const myTasks = tab === "posted" ? postedTasks : workingTasks;
+  const activePosted = postedTasks.filter((t) => ["OPEN", "ASSIGNED", "IN_PROGRESS", "SUBMITTED", "GRANT_PENDING"].includes(t.status));
+  const completedTasks = workingTasks.filter((t) => t.status === "FUNDS_RELEASED");
   // Kept as a per-task list rather than a summed number — MUSD and MEZO
   // amounts can't be added together, so the stat groups by token instead.
-  const escrowedTasks = role === "creator"
-    ? myTasks.filter((t) => !["FUNDS_RELEASED", "CANCELLED", "EXPIRED"].includes(t.status))
-    : [];
+  const escrowedTasks = postedTasks.filter((t) => !["FUNDS_RELEASED", "CANCELLED", "EXPIRED"].includes(t.status));
 
   const { wave, isLoading: waveLoading } = useCurrentWave();
   const poolAmountHuman = Number(formatUnits(wave.poolAmount, MUSD_DECIMALS));
 
   const tier = TIERS[experienceLevel] ?? TIERS[0];
-  const displayRole = role ?? "creator";
 
   return (
     <PageShell>
@@ -58,26 +61,29 @@ export default function DashboardPage() {
               <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 6 }}>Welcome back</div>
               <h1 style={{ fontSize: 28, fontWeight: 800, color: "var(--text)", margin: "0 0 10px", letterSpacing: "-0.02em" }}>{username || (address && <Address value={address} />)}</h1>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Badge color={displayRole === "creator" ? "orange" : "purple"}>
-                  {ROLE_LABELS[displayRole]}
-                </Badge>
                 {githubVerified && <Badge color="green">GitHub Verified</Badge>}
-                {displayRole === "contributor" && <TierBadge tier={experienceLevel} />}
+                <TierBadge tier={experienceLevel} />
               </div>
             </div>
             <div style={{ display: "flex", gap: 12 }}>
-              {displayRole === "creator" && (
-                <Link href="/creator" className="btn-motion" style={{ background: "color-mix(in srgb, var(--primary) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)", color: "var(--primary)", fontWeight: 700, fontSize: 14, padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Owner Dashboard</Link>
-              )}
-              {displayRole === "contributor" && (
-                <Link href="/contributor" className="btn-motion" style={{ background: "color-mix(in srgb, var(--secondary) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--secondary) 19%, transparent)", color: "var(--secondary-light)", fontWeight: 700, fontSize: 14, padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Contributor Dashboard</Link>
-              )}
+              <Link href="/creator" className="btn-motion" style={{ background: "color-mix(in srgb, var(--primary) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)", color: "var(--primary)", fontWeight: 700, fontSize: 14, padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Owner Dashboard</Link>
+              <Link href="/contributor" className="btn-motion" style={{ background: "color-mix(in srgb, var(--secondary) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--secondary) 19%, transparent)", color: "var(--secondary-light)", fontWeight: 700, fontSize: 14, padding: "12px 20px", borderRadius: 10, textDecoration: "none" }}>Contributor Dashboard</Link>
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px]" style={{ gap: 32, alignItems: "start" }}>
           <div>
+            {/* Posted / working-on tabs */}
+            <div role="tablist" style={{ display: "inline-flex", gap: 4, padding: 4, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, marginBottom: 20 }}>
+              {([["posted", "Tasks I posted"], ["working", "Tasks I'm working on"]] as const).map(([id, label]) => (
+                <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTabOverride(id)} className="btn-motion"
+                  style={{ background: tab === id ? "var(--bg-alt)" : "transparent", color: tab === id ? "var(--text)" : "var(--text-muted)", fontWeight: tab === id ? 700 : 500, fontSize: 13, padding: "8px 14px", borderRadius: 8, border: "none", cursor: "pointer" }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+
             {/* Overview stats */}
             {tasksLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 14, marginBottom: 36 }}>
@@ -85,9 +91,9 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 14, marginBottom: 36 }}>
-                {displayRole === "creator" && [
-                  { label: "Tasks Posted",   value: String(myTasks.length),               color: "var(--primary)" },
-                  { label: "Active",         value: String(activeTasks.length),            color: "var(--blue)" },
+                {tab === "posted" && [
+                  { label: "Tasks Posted",   value: String(postedTasks.length),           color: "var(--primary)" },
+                  { label: "Active",         value: String(activePosted.length),            color: "var(--blue)" },
                   { label: "Escrowed",      value: formatEarnedBreakdown(escrowedTasks),   color: "var(--success)" },
                 ].map(({ label, value, color }) => (
                   <div key={label} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "18px 20px" }}>
@@ -95,7 +101,7 @@ export default function DashboardPage() {
                     <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{label}</div>
                   </div>
                 ))}
-                {displayRole === "contributor" && [
+                {tab === "working" && [
                   { label: "Tasks Done",    value: String(tasksCompleted),              color: "var(--success)", figure: true },
                   { label: "Total Earned",  value: formatEarnedBreakdown(completedTasks), color: "var(--primary)", figure: true },
                   { label: "Experience",    value: tier.label,                                       color: tier.color, figure: false },
@@ -112,7 +118,7 @@ export default function DashboardPage() {
             <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24, marginBottom: 24 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
                 <h2 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Recent Tasks</h2>
-                <Link href={displayRole === "creator" ? "/creator" : "/contributor"} className="btn-motion" style={{ fontSize: 13, color: "var(--primary)", textDecoration: "none" }}>View all →</Link>
+                <Link href={tab === "posted" ? "/creator" : "/contributor"} className="btn-motion" style={{ fontSize: 13, color: "var(--primary)", textDecoration: "none" }}>View all →</Link>
               </div>
               {tasksLoading ? (
                 <div>
@@ -123,10 +129,10 @@ export default function DashboardPage() {
                   size="sm"
                   icon={IconClipboard}
                   title="No tasks yet"
-                  description={displayRole === "creator" ? "Post your first task to get started" : "Browse open tasks to get started"}
+                  description={tab === "posted" ? "Post your first task to get started" : "Browse open tasks to get started"}
                   action={
-                    <Button href={displayRole === "creator" ? "/create" : "/tasks"} variant="subtle" size="sm">
-                      {displayRole === "creator" ? "Post a Task" : "Browse Tasks"}
+                    <Button href={tab === "posted" ? "/create" : "/tasks"} variant="subtle" size="sm">
+                      {tab === "posted" ? "Post a Task" : "Browse Tasks"}
                     </Button>
                   }
                 />
@@ -231,7 +237,7 @@ export default function DashboardPage() {
                       <span className="figure" style={{ color: "var(--text)", fontWeight: 600 }}>{wave.totalTasks}</span>
                     </div>
                   </div>
-                  {displayRole === "creator" && (
+                  {postedTasks.length > 0 && (
                     <Button href="/creator" variant="subtle" size="sm" style={{ width: "100%", marginBottom: 8 }}>
                       Claim Reward
                     </Button>
