@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useWallet, formatAddress, formatBalance } from "@/lib/wallet-context";
 import Address from "@/components/ui/Address";
-import { ROLE_LABELS } from "@/lib/constants";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import NotificationBell from "@/components/ui/NotificationBell";
 import BackButton from "@/components/ui/BackButton";
@@ -23,11 +22,6 @@ const NAV_LINKS = [
 const ROLE_COLOR: Record<string, string> = {
   creator:     "var(--primary)",
   contributor: "var(--secondary-light)",
-};
-
-const ROLE_DASHBOARD: Record<string, string> = {
-  creator:     "/creator",
-  contributor: "/contributor",
 };
 
 function TaskedLogo() {
@@ -56,7 +50,8 @@ export default function Navbar() {
   }, [pathname]);
 
   const roleColor = role ? ROLE_COLOR[role] : "var(--text-muted)";
-  const dashboardHref = role ? ROLE_DASHBOARD[role] : "/register";
+  // One dashboard for everyone; it opens on the tab matching their default view.
+  const dashboardHref = role ? "/dashboard" : "/register";
 
   return (
     <nav style={{ position: "sticky", top: 0, zIndex: 50, backdropFilter: "blur(16px)", background: "color-mix(in srgb, var(--bg) 92%, transparent)", borderBottom: "1px solid var(--border)" }}>
@@ -78,8 +73,7 @@ export default function Navbar() {
               {label}
             </Link>
           ))}
-          {/* Post Task only visible to creators */}
-          {isRegistered && role === "creator" && (
+          {isRegistered && (
             <Link href="/create" className="nav-link"
               style={{ color: pathname === "/create" ? "var(--primary)" : "var(--text-muted)", fontSize: 14, fontWeight: pathname === "/create" ? 600 : 500, textDecoration: "none", transition: "color 0.15s" }}>
               Post Task
@@ -171,11 +165,6 @@ export default function Navbar() {
                     <div style={{ padding: "10px 12px 12px", borderBottom: "1px solid var(--border)", marginBottom: 6 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                         <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{username}</span>
-                        {role && (
-                          <span style={{ fontSize: 10, fontWeight: 700, color: roleColor, background: `${roleColor}18`, padding: "2px 7px", borderRadius: 4, border: `1px solid ${roleColor}30` }}>
-                            {ROLE_LABELS[role]}
-                          </span>
-                        )}
                       </div>
                       <div style={{ fontSize: 11, fontFamily: "var(--font-geist-mono)", color: "color-mix(in srgb, var(--text-faint) 50%, transparent)" }}><Address value={address}>{address}</Address></div>
                     </div>
@@ -239,7 +228,7 @@ export default function Navbar() {
               {label}
             </Link>
           ))}
-          {isRegistered && role === "creator" && (
+          {isRegistered && (
             <Link href="/create"
               style={{ padding: "10px 12px", borderRadius: "var(--radius-sm)", color: pathname === "/create" ? "var(--primary)" : "var(--text-muted)", background: pathname === "/create" ? "var(--surface)" : "transparent", fontSize: 15, fontWeight: pathname === "/create" ? 600 : 500, textDecoration: "none" }}>
               Post Task

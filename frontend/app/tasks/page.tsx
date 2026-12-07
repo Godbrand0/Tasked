@@ -25,7 +25,7 @@ const STATUS_MAP: Record<string, string[]> = {
 const DEFAULT_STATUS_FILTER = "Open";
 
 export default function TasksPage() {
-  const { role, connected, isRegistered, address: viewerAddress } = useWallet();
+  const { connected, isRegistered, address: viewerAddress } = useWallet();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(DEFAULT_STATUS_FILTER);
   const [tierFilter, setTierFilter] = useState<number | null>(null);
@@ -66,9 +66,9 @@ export default function TasksPage() {
   });
 
   const activeFilterCount = [statusFilter !== DEFAULT_STATUS_FILTER, kindFilter !== "all", tierFilter !== null, fundingFilter !== "all"].filter(Boolean).length;
-  const isContributor = connected && isRegistered && role === "contributor";
-  const isCreator = connected && isRegistered && role === "creator";
-  const canJoinCommunity = connected && isRegistered && role !== "creator";
+  // Any registered user can post, apply and join — just not on their own task.
+  const canAct = connected && isRegistered;
+  const me = viewerAddress?.toLowerCase();
 
   return (
     <PageShell>
@@ -83,32 +83,11 @@ export default function TasksPage() {
               </p>
             </div>
             <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-              {/* Role badge / hint */}
-              {connected && isRegistered && (
-                <div style={{ fontSize: 12, fontWeight: 600, padding: "6px 12px", borderRadius: 8, background: role === "contributor" ? "color-mix(in srgb, var(--secondary) 9%, transparent)" : role === "creator" ? "color-mix(in srgb, var(--primary) 9%, transparent)" : "color-mix(in srgb, var(--success) 9%, transparent)", color: role === "contributor" ? "var(--secondary-light)" : role === "creator" ? "var(--primary)" : "var(--success)", border: `1px solid ${role === "contributor" ? "color-mix(in srgb, var(--secondary) 19%, transparent)" : role === "creator" ? "color-mix(in srgb, var(--primary) 19%, transparent)" : "color-mix(in srgb, var(--success) 19%, transparent)"}` }}>
-                  {role === "contributor" ? "You can apply" : role === "creator" ? "View only, post your own" : "Patron view"}
-                </div>
-              )}
-              {isCreator && <Button href="/create">+ Post a Task</Button>}
+              {canAct && <Button href="/create">+ Post a Task</Button>}
             </div>
           </div>
         </Container>
       </div>
-
-      {/* Role banner for non-contributors */}
-      {connected && isRegistered && role !== "contributor" && (
-        <div style={{ padding: "12px 24px", background: "var(--surface)", borderBottom: "1px solid transparent", borderImage: "linear-gradient(90deg, transparent, var(--border) 15%, var(--border) 85%, transparent) 1" }}>
-          <Container style={{ padding: 0, display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: "var(--text-muted)" }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            {role === "creator"
-              ? "As an owner you can browse tasks for inspiration, but only contributors can apply to Development tasks. "
-              : "Patrons can browse tasks to inform grant voting, but only contributors can apply to Development tasks. Community tasks are open to any registered role, including you. "}
-            <Link href="/tasks" style={{ color: "var(--primary)", textDecoration: "none" }}>Learn more</Link>
-          </Container>
-        </div>
-      )}
 
       <div className="tasks-layout grid grid-cols-1 md:grid-cols-[260px_1fr]" style={{ maxWidth: 1200, margin: "0 auto", alignItems: "start" }}>
         {/* Sidebar filters */}
@@ -188,11 +167,11 @@ export default function TasksPage() {
           ) : (
             <div className="task-grid" style={{ display: "grid", gap: 20 }}>
               {filtered.map(task => {
-                const showAction = task.status === "OPEN" && ((task.kind === "community" && canJoinCommunity) || (task.kind === "development" && isContributor));
+                const showAction = canAct && task.status === "OPEN" && task.creator.toLowerCase() !== me;
                 return (
                 <div key={task.id} style={{ position: "relative" }}>
                   <TaskCard task={task} creatorAvatarUrl={profilesByAddress?.[task.creator.toLowerCase()]?.avatarUrl ?? undefined} reserveActionSpace={showAction} />
-                  {/* Quick-action badge on open tasks — apply (dev, contributors only) or join (community, any role) */}
+                  {/* Quick-action badge on open tasks — apply (dev) or join (community), hidden on your own tasks */}
                   {showAction && (
                     <div style={{ position: "absolute", bottom: 20, right: 20 }}>
                       <Link href={`/tasks/${task.id}`} className="btn-motion"

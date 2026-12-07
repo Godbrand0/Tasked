@@ -16,9 +16,9 @@ import { IconBriefcase, IconZap, IconLock } from "@/components/icons";
 type Step = "wallet" | "identity" | "role" | "confirm";
 
 const ROLE_OPTIONS: { id: UserRole; icon: React.ComponentType<{ size?: number }>; title: string; subtitle: string; desc: string; color: string; bg: string }[] = [
-  { id: "creator",     icon: IconBriefcase, title: "Owner",       subtitle: "Fund the work",        color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)",
+  { id: "creator",     icon: IconBriefcase, title: "Posting work", subtitle: "Fund the work",     color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)",
     desc: "Post tasks, lock MUSD in escrow, set experience requirements, and choose from matched applicants." },
-  { id: "contributor", icon: IconZap, title: "Contributor", subtitle: "Get paid to build",    color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)",
+  { id: "contributor", icon: IconZap, title: "Finding work", subtitle: "Get paid to build",    color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)",
     desc: "Browse experience-matched bounties, apply, complete work, and build your permanent track record." },
 ];
 
@@ -239,7 +239,7 @@ function RegisterPageInner() {
 
   async function handleRegister() {
     const username = googleName || googleEmail.split("@")[0];
-    if (!role || !username) return;
+    if (!username) return;
     setSubmitting(true);
     setRegisterError("");
     setNeedsGasHelp(false);
@@ -259,7 +259,9 @@ function RegisterPageInner() {
       if (!(await ensureGas())) return;
       // Google's email doubles as the notification email automatically —
       // wallet-context's register() syncs it to profiles.email directly.
-      await registerWallet({ username, role, experienceLevel: Math.max(0, experienceLevel), googleEmail, googleName, googleAvatar, linkProof });
+      // The contract still needs a non-empty role, but it only picks the
+      // default dashboard tab; skipping lands on "Tasks I'm working on".
+      await registerWallet({ username, role: role ?? "contributor", experienceLevel: Math.max(0, experienceLevel), googleEmail, googleName, googleAvatar, linkProof });
       router.push("/dashboard");
     } catch (err) {
       setRegisterError(formatContractError(err, "Registration failed. Please try again."));
@@ -284,10 +286,10 @@ function RegisterPageInner() {
 
       <div style={{ textAlign: "center", marginBottom: 36 }}>
         <h1 style={{ fontSize: 28, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>
-          {step === "wallet" ? "Sign in or sign up" : step === "identity" ? "Set up your profile" : step === "role" ? "Choose your role" : "Confirm & register"}
+          {step === "wallet" ? "Sign in or sign up" : step === "identity" ? "Set up your profile" : step === "role" ? "What brings you here first?" : "Confirm & register"}
         </h1>
         <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", margin: 0 }}>
-          {step === "wallet" ? "Use email, Google, or a wallet you already have. You get a Mezo address that identifies you on Taskify." : step === "identity" ? "This information verifies your identity and isn't shared publicly." : step === "role" ? "Your role shapes your Taskify experience." : ""}
+          {step === "wallet" ? "Use email, Google, or a wallet you already have. You get a Mezo address that identifies you on Taskify." : step === "identity" ? "This information verifies your identity and isn't shared publicly." : step === "role" ? "You can post tasks and work on them with the same account. This only picks where you land, and you can skip it." : ""}
         </p>
       </div>
 
@@ -412,7 +414,7 @@ function RegisterPageInner() {
       {step === "role" && (
         <div style={{ width: "100%", maxWidth: 680, display: "flex", flexDirection: "column", gap: 16 }}>
           {ROLE_OPTIONS.map(r => (
-            <button key={r.id} onClick={() => setRole(r.id)} className="card-hover"
+            <button key={r.id} onClick={() => setRole(role === r.id ? null : r.id)} className="card-hover"
               style={{ background: role === r.id ? r.bg : "var(--surface)", border: `1px solid ${role === r.id ? r.color + "50" : "var(--border)"}`, borderRadius: 16, padding: "20px 24px", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: 20 }}>
               <div style={{ width: 48, height: 48, borderRadius: 12, background: r.bg, border: `1px solid ${r.color}30`, display: "flex", alignItems: "center", justifyContent: "center", color: r.color, flexShrink: 0 }}><r.icon size={22} /></div>
               <div style={{ flex: 1 }}>
@@ -428,11 +430,10 @@ function RegisterPageInner() {
             </button>
           ))}
 
-          {/* Experience tier — contributor only */}
-          {role === "contributor" && (
-            <div>
+          {/* Experience tier: optional, used to match you to Development tasks */}
+          <div>
               <label style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: 8 }}>
-                Experience Level <span style={{ color: "var(--danger)" }}>*</span>
+                Experience level <span style={{ fontWeight: 500, color: "var(--text-dim)" }}>(optional, matches you to tasks you can apply for)</span>
               </label>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {TIERS.map(tier => (
@@ -449,31 +450,29 @@ function RegisterPageInner() {
                   </button>
                 ))}
               </div>
-            </div>
-          )}
+          </div>
 
           <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
             <button onClick={() => setStep("identity")} className="btn-motion" style={{ flex: 1, background: "transparent", border: "1px solid var(--border)", color: "var(--text-muted)", fontWeight: 600, fontSize: 15, padding: "13px", borderRadius: 12, cursor: "pointer" }}>← Back</button>
             <button
-              disabled={!role || (role === "contributor" && experienceLevel < 0)}
               onClick={() => setStep("confirm")}
               className="btn-motion"
-              style={{ flex: 2, background: (role && (role !== "contributor" || experienceLevel >= 0)) ? "var(--primary)" : "var(--border)", color: (role && (role !== "contributor" || experienceLevel >= 0)) ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 15, padding: "13px", borderRadius: 12, border: "none", cursor: (role && (role !== "contributor" || experienceLevel >= 0)) ? "pointer" : "not-allowed" }}>
-              Review →
+              style={{ flex: 2, background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "13px", borderRadius: 12, border: "none", cursor: "pointer" }}>
+              {role || experienceLevel >= 0 ? "Review →" : "Skip →"}
             </button>
           </div>
         </div>
       )}
 
       {/* ── Step: Confirm ── */}
-      {step === "confirm" && selectedRole && (
+      {step === "confirm" && (
         <div style={{ width: "100%", maxWidth: 480 }}>
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 28, marginBottom: 20 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 20 }}>Registration Summary</div>
             {[
               { label: "Email", value: googleEmail },
-              { label: "Role", value: selectedRole.title },
-              ...(role === "contributor" ? [{ label: "Experience", value: `${TIERS[experienceLevel].label} (Tier ${experienceLevel})` }] : []),
+              { label: "Start on", value: selectedRole?.title ?? "Finding work" },
+              { label: "Experience", value: experienceLevel >= 0 ? `${TIERS[experienceLevel].label} (Tier ${experienceLevel})` : "Not set (Tier 0)" },
             ].map(({ label, value }) => (
               <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: "1px solid var(--border)" }}>
                 <span style={{ fontSize: 14, color: "var(--text-dim)" }}>{label}</span>

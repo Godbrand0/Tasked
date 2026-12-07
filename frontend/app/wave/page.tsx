@@ -16,7 +16,7 @@ function daysBetween(seconds: number) {
 }
 
 export default function WavePage() {
-  const { connected, isRegistered, role, address } = useWallet();
+  const { connected, isRegistered, address } = useWallet();
   const { send } = useTaskifyTx();
   const { wave, isLoading: waveLoading } = useCurrentWave();
   const epochDuration = useWaveEpochDuration();
@@ -26,7 +26,8 @@ export default function WavePage() {
   const [claimingId, setClaimingId] = useState<number | null>(null);
   const [claimError, setClaimError] = useState("");
 
-  const isCreator = connected && isRegistered && role === "creator";
+  // Wave rewards go to anyone who posted tasks in the wave, whatever role they signed up with.
+  const isCreator = connected && isRegistered;
   const poolAmountHuman = Number(formatUnits(wave.poolAmount, MUSD_DECIMALS));
   const myShareHuman = wave.totalTasks > 0 ? (poolAmountHuman * myCurrentTasks) / wave.totalTasks : 0;
 

@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/ui/Avatar";
 import { Badge, TierBadge } from "@/components/ui/Badge";
-import { TIERS, ROLE_LABELS, MEZO_NETWORK_NAME } from "@/lib/constants";
+import { TIERS, MEZO_NETWORK_NAME } from "@/lib/constants";
 import { useWallet } from "@/lib/wallet-context";
 import { TASKIFY_ADDRESS } from "@/lib/taskify";
 import { useAllTasks, useTaskifyTx } from "@/lib/use-taskify";
@@ -390,9 +390,7 @@ function SettingsPageInner() {
                   <div>
                     <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 4 }}>{username || address}</div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <Badge color={role === "creator" ? "orange" : role === "contributor" ? "purple" : "green"}>
-                        {role ? ROLE_LABELS[role] : "Unregistered"}
-                      </Badge>
+                      {!role && <Badge color="green">Unregistered</Badge>}
                       {githubVerified && <Badge color="green">GitHub Verified</Badge>}
                     </div>
                     {customAvatar && (
