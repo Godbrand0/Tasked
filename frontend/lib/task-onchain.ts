@@ -1,5 +1,5 @@
 import "server-only";
-import { createPublicClient, fallback, http } from "viem";
+import { createPublicClient, fallback, http, parseAbiItem, parseEventLogs } from "viem";
 import { MEZO_RPC_URLS } from "@/lib/rpc";
 import { TASKIFY_ABI, TASKIFY_ADDRESS } from "@/lib/taskify";
 
@@ -96,4 +96,89 @@ export async function getCommunityJoin(
     if (attempt < 2) await new Promise((r) => setTimeout(r, 1500));
   }
   return null;
+}
+
+const STATUS_FUNDS_RELEASED = 5; // Taskify.Status.FundsReleased
+const WINNERS_SELECTED = parseAbiItem(
+  "event WinnersSelected(uint256 indexed taskId, address[] winners, uint256 perWinnerAmount)",
+);
+
+export interface WinnersPayout {
+  txHash: `0x${string}`;
+  winners: string[]; // lowercased
+  perWinnerAmount: bigint;
+  token: string; // lowercased token address
+  title: string;
+}
+
+/**
+ * The selectWinners() payout for community task `taskId`, read from the chain
+ * so the result can be trusted without any login: only the task's creator can
+ * call selectWinners, and it can only happen once per task.
+ *
+ * With `txHash`, the event is read from that transaction's receipt. Without
+ * one (the browser closed or the save failed after paying), the block where
+ * the task's status flipped to FundsReleased is found by binary search over
+ * historical state (~25 reads), since public Mezo RPCs cap getLogs at 10k
+ * blocks and a full-history scan would take hundreds of requests.
+ */
+export async function getWinnersPayout(taskId: unknown, txHash?: string | null): Promise<WinnersPayout | null> {
+  const id = Number(taskId);
+  if (!Number.isInteger(id) || id < 1 || !TASKIFY_ADDRESS) return null;
+  const client = createPublicClient({ transport: fallback(MEZO_RPC_URLS.map((url) => http(url))) });
+
+  const readStatus = async (blockNumber?: bigint) => {
+    const row = (await client.readContract({
+      address: TASKIFY_ADDRESS!,
+      abi: TASKIFY_ABI,
+      functionName: "tasks",
+      args: [BigInt(id)],
+      blockNumber,
+    })) as readonly unknown[];
+    return row;
+  };
+
+  try {
+    const row = await readStatus();
+    if (Number(row[FIELDS.indexOf("status")]) !== STATUS_FUNDS_RELEASED) return null;
+    const token = String(row[FIELDS.indexOf("token")] ?? "").toLowerCase();
+    const title = String(row[FIELDS.indexOf("title")] ?? "");
+
+    let logs;
+    if (txHash && /^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+      const receipt = await client.getTransactionReceipt({ hash: txHash as `0x${string}` });
+      logs = parseEventLogs({ abi: [WINNERS_SELECTED], logs: receipt.logs }).filter(
+        (l) => l.address.toLowerCase() === TASKIFY_ADDRESS!.toLowerCase(),
+      );
+    } else {
+      // Status is FundsReleased now; find the first block where it was.
+      // Reads before the contract existed throw, which counts as "not yet".
+      let lo = BigInt(0);
+      let hi = await client.getBlockNumber();
+      while (hi - lo > BigInt(1)) {
+        const mid = (lo + hi) / BigInt(2);
+        let released = false;
+        try {
+          released = Number((await readStatus(mid))[FIELDS.indexOf("status")]) === STATUS_FUNDS_RELEASED;
+        } catch {
+          released = false;
+        }
+        if (released) hi = mid;
+        else lo = mid;
+      }
+      logs = await client.getLogs({ address: TASKIFY_ADDRESS, event: WINNERS_SELECTED, fromBlock: hi, toBlock: hi });
+    }
+
+    const event = logs.find((l) => l.args.taskId === BigInt(id));
+    if (!event || !event.args.winners || event.args.perWinnerAmount === undefined) return null;
+    return {
+      txHash: event.transactionHash,
+      winners: event.args.winners.map((w) => w.toLowerCase()),
+      perWinnerAmount: event.args.perWinnerAmount,
+      token,
+      title,
+    };
+  } catch {
+    return null;
+  }
 }

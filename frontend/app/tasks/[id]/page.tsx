@@ -380,6 +380,37 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     return () => { cancelled = true; };
   }, [task?.id, task?.kind]);
 
+  // Marks the paid winners in the database from the on-chain payout. The
+  // server reads the winners from the chain and emails each one once.
+  const reconciledWinners = useRef(false);
+  async function recordWinners(txHash?: string) {
+    if (!task) return;
+    try {
+      const res = await fetch("/api/submissions", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskId: task.id, txHash }),
+      });
+      if (!res.ok) return;
+      const data = await res.json() as { submissions?: { participant_address: string; payout_tx_hash: string | null }[] };
+      const paid = new Map((data.submissions ?? []).map(r => [r.participant_address, r.payout_tx_hash]));
+      setSubmissions(prev => prev.map(sub => paid.has(sub.address) ? { ...sub, isWinner: true, payoutTxHash: paid.get(sub.address) ?? sub.payoutTxHash } : sub));
+    } catch {
+      // Best-effort: the next page load tries again.
+    }
+  }
+
+  // A payout whose save failed (closed tab, expired session, network error)
+  // leaves the task released on-chain with no winners recorded. Repair it.
+  useEffect(() => {
+    if (!task || task.kind !== "community" || task.status !== "FUNDS_RELEASED") return;
+    if (submissionsLoading || submissions.length === 0 || submissions.some(sub => sub.isWinner)) return;
+    if (reconciledWinners.current) return;
+    reconciledWinners.current = true;
+    recordWinners();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task?.id, task?.kind, task?.status, submissionsLoading, submissions]);
+
   // Feedback threads. The owner pulls every thread; a participant pulls only
   // their own, so one participant never sees another's review notes.
   useEffect(() => {
@@ -776,24 +807,14 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     try {
       const winners = Array.from(selectedWinners) as `0x${string}`[];
       const receipt = await send("selectWinners", [BigInt(task.id), winners]);
-      const res = await authedFetch("/api/submissions", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskId: task.id, winners, txHash: receipt.transactionHash }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed to record winners");
-      const winnerSet = new Set((data.submissions as { participant_address: string }[]).map(s => s.participant_address));
-      setSubmissions(prev => prev.map(s => winnerSet.has(s.address) ? { ...s, isWinner: true, payoutTxHash: receipt.transactionHash } : s));
-      // selectWinners() splits netAmount evenly across winners.length (remainder
-      // to the last winner on-chain) — email everyone paid with their actual share.
-      const shareLabel = `${formatMUSD(netAmount / winners.length)} ${task.token}`;
-      for (const winner of winners) {
-        notifyServer(winner, "funds_released", shareLabel);
-      }
+      // The winners are paid at this point. Recording them (and emailing them)
+      // happens server-side from the tx itself; if this request fails, the
+      // repair effect below retries it the next time the page loads.
+      reconciledWinners.current = true;
+      await recordWinners(receipt.transactionHash);
       await refetchTask();
     } catch (err) {
-      setPayError(formatContractError(err, "Failed to record winners"));
+      setPayError(formatContractError(err, "Failed to pay winners"));
     } finally {
       setPayingWinners(false);
     }
@@ -1105,7 +1126,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               <Section id="section-participants" title={submissionsLoading ? "Participants" : `${submissions.length} Participant${submissions.length !== 1 ? "s" : ""}`}>
                 {task.status === "FUNDS_RELEASED" && (
                   <div style={{ background: "color-mix(in srgb, var(--success) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)", borderRadius: 10, padding: 14, marginBottom: 16, fontSize: 13, color: "var(--success)", fontWeight: 600, textAlign: "center" }}>
-                    ✓ {submissions.filter(s => s.isWinner).length} winner{submissions.filter(s => s.isWinner).length !== 1 ? "s" : ""} paid; escrow released and split automatically
+                    ✓ {submissions.some(s => s.isWinner) ? `${submissions.filter(s => s.isWinner).length} winner${submissions.filter(s => s.isWinner).length !== 1 ? "s" : ""} paid` : "Winners paid"}; escrow released and split automatically
                   </div>
                 )}
                 {submissionsLoading ? (
