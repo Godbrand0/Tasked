@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "wagmi";
 import PageShell, { Container } from "@/components/ui/PageShell";
@@ -10,7 +10,8 @@ import { Badge, TierBadge, StatusBadge } from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import SocialLinksCard from "@/components/ui/SocialLinksCard";
 import { IconCheck, IconCoins, IconAward, IconTarget, IconSend, IconClipboard } from "@/components/icons";
-import { formatMUSD, formatEarnedBreakdown, TIERS } from "@/lib/constants";
+import { formatMUSD, formatEarnedBreakdown, payoutAmount, TIERS } from "@/lib/constants";
+import { useCommunityWins } from "@/lib/use-community-wins";
 import { useWallet, formatAddress } from "@/lib/wallet-context";
 import Address from "@/components/ui/Address";
 import { useAllTasks, useAppliedTaskIds, useTaskifyTx, useTasksWithCounts, useUsersBatch, useProfilesBatch, mapOnChainTask } from "@/lib/use-taskify";
@@ -51,24 +52,15 @@ export default function ContributorPage() {
   const appliedTasks = allTasks.filter((t) => appliedIds?.includes(t.id));
   const activeTask = allTasks.find((t) => t.assignee && address && t.assignee.toLowerCase() === address.toLowerCase() && ["ASSIGNED", "IN_PROGRESS", "SUBMITTED"].includes(t.status));
 
-  // task.assignee is never set for community tasks — winners are paid
-  // directly via selectWinners(), not assigned — so wins there have to be
-  // looked up from community_submissions instead of on-chain task data.
-  const [wonCommunityTaskIds, setWonCommunityTaskIds] = useState<Set<number>>(new Set());
-  useEffect(() => {
-    if (!address) return;
-    fetch(`/api/submissions?address=${address}`)
-      .then(res => res.json())
-      .then((data: { submissions?: { task_id: number }[] }) =>
-        setWonCommunityTaskIds(new Set((data.submissions ?? []).map(s => s.task_id)))
-      )
-      .catch(() => {});
-  }, [address]);
+  const communityWins = useCommunityWins(address);
 
-  const completedTasks = allTasks.filter(t =>
-    t.status === "FUNDS_RELEASED" &&
-    ((t.assignee && address && t.assignee.toLowerCase() === address.toLowerCase()) || wonCommunityTaskIds.has(t.id))
-  );
+  // amount = what this contributor was actually paid, not the whole bounty.
+  const completedTasks = allTasks
+    .filter(t =>
+      t.status === "FUNDS_RELEASED" &&
+      ((t.assignee && address && t.assignee.toLowerCase() === address.toLowerCase()) || communityWins.has(t.id))
+    )
+    .map(t => ({ ...t, amount: payoutAmount(t, communityWins.get(t.id)) }));
 
   const displayedExtra = showAll ? outOfRangeTasks : [];
 

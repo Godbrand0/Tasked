@@ -12,7 +12,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
 import SocialLinksCard from "@/components/ui/SocialLinksCard";
 import { IconClipboard, IconSearch, IconTrophy, IconLandmark, IconBallot } from "@/components/icons";
-import { formatMUSD, formatEarnedBreakdown, TIERS, MUSD_DECIMALS, ROLE_LABELS } from "@/lib/constants";
+import { formatMUSD, formatEarnedBreakdown, payoutAmount, TIERS, MUSD_DECIMALS, ROLE_LABELS } from "@/lib/constants";
+import { useCommunityWins } from "@/lib/use-community-wins";
 import { useWallet, formatAddress } from "@/lib/wallet-context";
 import { formatTokenAmount } from "@/lib/send-tokens";
 import Address from "@/components/ui/Address";
@@ -34,7 +35,13 @@ export default function DashboardPage() {
     role === "creator" ? (address && t.creator.toLowerCase() === address.toLowerCase()) : (address && t.assignee?.toLowerCase() === address.toLowerCase())
   );
   const activeTasks = myTasks.filter((t) => ["OPEN", "ASSIGNED", "IN_PROGRESS", "SUBMITTED", "GRANT_PENDING"].includes(t.status));
-  const completedTasks = myTasks.filter((t) => t.status === "FUNDS_RELEASED");
+  // Earnings: tasks this wallet was paid for (assigned dev tasks + won
+  // community tasks), each counted at what it actually paid out.
+  const communityWins = useCommunityWins(address);
+  const completedTasks = allTasks
+    .filter((t) => t.status === "FUNDS_RELEASED" && address &&
+      (t.assignee?.toLowerCase() === address.toLowerCase() || communityWins.has(t.id)))
+    .map((t) => ({ ...t, amount: payoutAmount(t, communityWins.get(t.id)) }));
   // Kept as a per-task list rather than a summed number — MUSD and MEZO
   // amounts can't be added together, so the stat groups by token instead.
   const escrowedTasks = role === "creator"

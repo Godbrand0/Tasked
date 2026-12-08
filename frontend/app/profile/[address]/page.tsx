@@ -11,7 +11,8 @@ import SocialLinksCard from "@/components/ui/SocialLinksCard";
 import Address from "@/components/ui/Address";
 import { formatAddress } from "@/lib/wallet-context";
 import { IconUser } from "@/components/icons";
-import { formatMUSD, formatEarnedBreakdown, earnedByToken, TIERS } from "@/lib/constants";
+import { formatMUSD, formatEarnedBreakdown, earnedByToken, payoutAmount, TIERS } from "@/lib/constants";
+import { useCommunityWins } from "@/lib/use-community-wins";
 import { useAllTasks, useTaskifyUser, mapOnChainTask } from "@/lib/use-taskify";
 import { useCreatorStanding } from "@/lib/use-moderation";
 
@@ -22,7 +23,6 @@ export default function ProfilePage({ params }: { params: Promise<{ address: str
   const standing = useCreatorStanding(address);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [githubHandleOffchain, setGithubHandleOffchain] = useState("");
-  const [wonCommunityTaskIds, setWonCommunityTaskIds] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     fetch(`/api/profile?address=${address}`)
@@ -34,25 +34,18 @@ export default function ProfilePage({ params }: { params: Promise<{ address: str
       .catch(() => {});
   }, [address]);
 
-  // task.assignee is never set for community tasks — winners are paid
-  // directly via selectWinners(), not assigned — so wins there have to be
-  // looked up from community_submissions instead of on-chain task data.
-  useEffect(() => {
-    fetch(`/api/submissions?address=${address}`)
-      .then((res) => res.json())
-      .then((data: { submissions?: { task_id: number }[] }) =>
-        setWonCommunityTaskIds(new Set((data.submissions ?? []).map(s => s.task_id)))
-      )
-      .catch(() => {});
-  }, [address]);
+  const communityWins = useCommunityWins(address);
 
   const myTasks = useMemo(
     () => (onchainTasks ?? [])
-      .filter(t => t.assignee?.toLowerCase() === address.toLowerCase() || wonCommunityTaskIds.has(t.id))
+      .filter(t => t.assignee?.toLowerCase() === address.toLowerCase() || communityWins.has(t.id))
       .map(t => mapOnChainTask(t, user.username)),
-    [onchainTasks, address, user.username, wonCommunityTaskIds]
+    [onchainTasks, address, user.username, communityWins]
   );
-  const completedTasks = myTasks.filter((t) => t.status === "FUNDS_RELEASED");
+  // amount = what this person was actually paid, not the whole bounty.
+  const completedTasks = myTasks
+    .filter((t) => t.status === "FUNDS_RELEASED")
+    .map((t) => ({ ...t, amount: payoutAmount(t, communityWins.get(t.id)) }));
   const appliedTasks = myTasks.filter((t) => t.status !== "FUNDS_RELEASED");
 
   const tier = TIERS[user.experienceLevel] ?? TIERS[0];
