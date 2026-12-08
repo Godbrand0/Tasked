@@ -14,12 +14,14 @@ import { useWallet } from "@/lib/wallet-context";
 import { useTaskifyTx } from "@/lib/use-taskify";
 import { ERC20_ABI, MEZO_ADDRESS, MUSD_ADDRESS, TASKIFY_ADDRESS } from "@/lib/taskify";
 import { formatContractError } from "@/lib/errors";
+import SkimWithdraw from "@/components/wallet/SkimWithdraw";
 import {
   SEND_TOKENS, chunkAddress, describeMethod, formatTokenAmount, parseTokenAmount,
   toInputAmount, validateRecipient, type SendToken,
 } from "@/lib/send-tokens";
 
-type Tab = "send" | "history";
+type Tab = "send" | "base" | "history";
+const TAB_LABEL: Record<Tab, string> = { send: "Send", base: "To Base", history: "History" };
 type Step = "form" | "review" | "sending" | "done";
 
 // Built-in Mezo token addresses that are NOT user wallets: sending to any of
@@ -52,7 +54,8 @@ export default function WalletPage() {
 function WalletPageInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const tab: Tab = params.get("tab") === "history" ? "history" : "send";
+  const q = params.get("tab");
+  const tab: Tab = q === "history" || q === "base" ? q : "send";
   const { address } = useAccount();
   const { connected, connect, musdRawBalance, mezoRawBalance, nativeBalance } = useWallet();
 
@@ -62,7 +65,7 @@ function WalletPageInner() {
     <PageShell>
       <Container maxWidth={720} style={{ padding: "32px 24px 64px" }}>
         <h1 style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", margin: "0 0 6px", letterSpacing: "-0.02em" }}>Wallet</h1>
-        <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 20px" }}>Send the MUSD and MEZO you've earned to any wallet.</p>
+        <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 20px" }}>Send the MUSD and MEZO you've earned to any wallet, or cash MUSD out to USDC on Base.</p>
 
         {!connected || !address ? (
           <div style={card}>
@@ -90,16 +93,16 @@ function WalletPageInner() {
             </div>
 
             <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-              {(["send", "history"] as Tab[]).map((t) => (
+              {(["send", "base", "history"] as Tab[]).map((t) => (
                 <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className="btn-motion"
                   style={{ padding: "9px 18px", borderRadius: 999, fontSize: 14, fontWeight: 700, cursor: "pointer", border: "1px solid var(--border)",
                     background: tab === t ? "var(--primary)" : "var(--surface)", color: tab === t ? "var(--on-primary)" : "var(--text-muted)" }}>
-                  {t === "send" ? "Send" : "History"}
+                  {TAB_LABEL[t]}
                 </button>
               ))}
             </div>
 
-            {tab === "send" ? <SendTab address={address} /> : <HistoryTab address={address} />}
+            {tab === "send" ? <SendTab address={address} /> : tab === "base" ? <SkimWithdraw address={address} /> : <HistoryTab address={address} />}
           </>
         )}
       </Container>

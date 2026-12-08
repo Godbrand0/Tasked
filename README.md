@@ -469,6 +469,12 @@ NEXT_PUBLIC_MEZO_CHAIN_ID=31612
 NEXT_PUBLIC_MEZO_RPC_URL=
 NEXT_PUBLIC_MEZO_EXPLORER_URL=https://explorer.mezo.org
 
+# Withdrawals to Base through Skim (wallet page, "To Base" tab). The relayer URL defaults to
+# Skim's live relayer, which must list this site's origin in its CORS_ORIGIN. Mainnet only.
+NEXT_PUBLIC_SKIM_API_URL=https://skim-relayer.onrender.com
+# Optional: Skim's website, linked from the tab
+NEXT_PUBLIC_SKIM_APP_URL=
+
 # Token contracts — both default to the real Mezo mainnet deployments if unset
 NEXT_PUBLIC_MUSD_CONTRACT=0xdD468A1DDc392dcdbEf6db6e34E89AA338F9F186
 NEXT_PUBLIC_MEZO_CONTRACT=0x7B7c000000000000000000000000000000000001
