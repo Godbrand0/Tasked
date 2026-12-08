@@ -60,6 +60,20 @@ export async function GET(req: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  // For a person's wins, also return how many winners each task had:
+  // selectWinners() splits the bounty evenly, so a winner's payout is the
+  // net bounty divided by this count, not the whole bounty.
+  if (!taskId && data && data.length > 0) {
+    const { data: allWinners } = await supabaseAdmin
+      .from("community_submissions")
+      .select("task_id")
+      .in("task_id", [...new Set(data.map(s => s.task_id))])
+      .eq("is_winner", true);
+    const counts = new Map<number, number>();
+    for (const w of allWinners ?? []) counts.set(w.task_id, (counts.get(w.task_id) ?? 0) + 1);
+    return NextResponse.json({ submissions: data.map(s => ({ ...s, winner_count: counts.get(s.task_id) ?? 1 })) });
+  }
   return NextResponse.json({ submissions: data });
 }
 

@@ -179,6 +179,20 @@ export function formatMUSD(amount: number): string {
 // labeled "MUSD" once a contributor has earned any MEZO. Recompute a proper
 // per-token breakdown from actual completed-task data instead, which does
 // carry the correct token per task.
+// Mirrors Taskify.sol: SELF_FUNDED_FEE_BPS / GRANT_FUNDED_FEE_BPS.
+const FEE_BPS = { self: 300, grant: 500 } as const;
+
+/**
+ * What one contributor was actually paid for a released task. approveAndRelease
+ * pays the bounty minus the platform fee; selectWinners splits that net amount
+ * evenly across `winnerCount` winners (the on-chain remainder of a few wei to
+ * the last winner is ignored).
+ */
+export function payoutAmount(task: { amount: number; fundingType: "self" | "grant"; kind?: string }, winnerCount = 1): number {
+  const net = task.amount * (1 - FEE_BPS[task.fundingType] / 10000);
+  return task.kind === "community" ? net / Math.max(1, winnerCount) : net;
+}
+
 export function earnedByToken(tasks: { amount: number; token: string }[]): Record<string, number> {
   const totals: Record<string, number> = {};
   for (const t of tasks) totals[t.token] = (totals[t.token] ?? 0) + t.amount;
