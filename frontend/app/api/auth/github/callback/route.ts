@@ -1,21 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { oauthRedirectUri } from "@/lib/oauth";
 import { mintLinkProof } from "@/lib/link-proof";
+import { failRedirect, readCallback, successRedirect } from "@/lib/oauth-flow";
 
 export async function GET(req: NextRequest) {
-  const code = req.nextUrl.searchParams.get("code");
+  const { returnTo, address, stateOk } = readCallback(req, "github", "/settings");
+  const fail = (reason: string) => failRedirect(req, "github", returnTo, reason);
 
-  if (!code) {
-    return NextResponse.redirect(new URL("/settings?github_error=no_code", req.url));
-  }
+  const code = req.nextUrl.searchParams.get("code");
+  if (!code) return fail("no_code");
+  // Rejects a callback link that this browser didn't start (login CSRF).
+  if (!stateOk) return fail("state_mismatch");
+  if (!address) return fail("no_wallet");
 
   // Exchange code for access token
   const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       client_id: process.env.GITHUB_CLIENT_ID,
       client_secret: process.env.GITHUB_CLIENT_SECRET,
@@ -23,34 +24,20 @@ export async function GET(req: NextRequest) {
       redirect_uri: oauthRedirectUri("/api/auth/github/callback"),
     }),
   });
-
-  const tokenData = await tokenRes.json();
-
-  if (tokenData.error || !tokenData.access_token) {
-    return NextResponse.redirect(new URL("/settings?github_error=token_exchange", req.url));
-  }
+  const tokenData = await tokenRes.json().catch(() => ({}));
+  if (tokenData.error || !tokenData.access_token) return fail("token_exchange");
 
   // Fetch the authenticated user's profile
   const userRes = await fetch("https://api.github.com/user", {
-    headers: {
-      Authorization: `Bearer ${tokenData.access_token}`,
-      Accept: "application/vnd.github+json",
-    },
+    headers: { Authorization: `Bearer ${tokenData.access_token}`, Accept: "application/vnd.github+json" },
   });
-
-  if (!userRes.ok) {
-    return NextResponse.redirect(new URL("/settings?github_error=profile_fetch", req.url));
-  }
-
+  if (!userRes.ok) return fail("profile_fetch");
   const user = await userRes.json();
 
-  const params = new URLSearchParams({
+  return successRedirect(req, "github", returnTo, {
     github_handle: user.login,
     github_name: user.name ?? user.login,
     github_avatar: user.avatar_url ?? "",
+    link_proof: mintLinkProof("github", { github_handle: user.login, github_display_name: user.name ?? user.login, github_avatar_url: user.avatar_url ?? null }, address),
   });
-  const proof = mintLinkProof("github", { github_handle: user.login, github_display_name: user.name ?? user.login, github_avatar_url: user.avatar_url ?? null });
-  if (proof) params.set("link_proof", proof);
-
-  return NextResponse.redirect(new URL(`/settings?${params}`, req.url));
 }

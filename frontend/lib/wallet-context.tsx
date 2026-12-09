@@ -507,15 +507,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     onchainUsername: onchainUser.username,
     role: onchainUser.role ? roleToString(onchainUser.role) as UserRole : null,
     isRegistered: onchainUser.role !== 0,
-    // GitHub can be linked entirely off-chain post-registration (no
-    // setGithubVerified on-chain), so "verified" for display purposes has
-    // to check both the on-chain flag (legacy/registration-time) and the
-    // off-chain handle (linked later from Settings).
-    githubVerified: onchainUser.githubVerified || Boolean(githubHandle),
-    // xVerified follows the same either-source rule now that linkX is off-chain.
+    // "Verified" only means a handle proven through our OAuth flow (stored
+    // off-chain from a signed link proof). The on-chain githubVerified and
+    // xVerified flags are set by the wallet itself (registerUser's arguments,
+    // setXVerified), so anyone calling the contract directly could set them.
+    githubVerified: Boolean(githubHandle),
     githubHandle,
     githubAvatar,
-    xVerified: onchainUser.xVerified || Boolean(xHandle),
+    xVerified: Boolean(xHandle),
     xHandle,
     xAvatar,
     googleVerified: Boolean(googleEmail),

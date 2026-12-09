@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { getAddress, isAddress } from "viem";
 import { privyServer } from "@/lib/privy-server";
@@ -25,6 +26,8 @@ import { normalizeEmail } from "@/lib/email-normalize";
 // email linked) — /register then falls back to its own Google step.
 
 export async function POST(req: NextRequest) {
+  const limited = await rateLimit(req, "identity-me", 30, 60);
+  if (limited) return limited;
   if (!privyServer) return NextResponse.json({ identity: null, gasGrant: null });
 
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
@@ -59,8 +62,8 @@ export async function POST(req: NextRequest) {
   if (google && google.type === "google_oauth") {
     return NextResponse.json({
       identity: { email: google.email, name: google.name ?? google.email.split("@")[0], source: "google" },
-      gasGrant: mintGasGrant(google.subject),
-      linkProof: mintLinkProof("google", { google_email: google.email, google_name: google.name ?? google.email.split("@")[0] }),
+      gasGrant: mintGasGrant(google.subject, address),
+      linkProof: mintLinkProof("google", { google_email: google.email, google_name: google.name ?? google.email.split("@")[0] }, address),
     });
   }
 
@@ -68,9 +71,9 @@ export async function POST(req: NextRequest) {
   if (email && email.type === "email") {
     return NextResponse.json({
       identity: { email: email.address, name: email.address.split("@")[0], source: "email" },
-      gasGrant: isGasDripConfigured() ? mintGasGrant(`email:${normalizeEmail(email.address)}`) : null,
+      gasGrant: isGasDripConfigured() ? mintGasGrant(`email:${normalizeEmail(email.address)}`, address) : null,
       // Privy verified this email, so /api/profile may store it as the identity email.
-      linkProof: mintLinkProof("google", { google_email: email.address, google_name: email.address.split("@")[0] }),
+      linkProof: mintLinkProof("google", { google_email: email.address, google_name: email.address.split("@")[0] }, address),
     });
   }
 

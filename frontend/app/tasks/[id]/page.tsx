@@ -1156,6 +1156,9 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
                               <Link href={`/profile/${s.address}`} style={{ color: "inherit", textDecoration: "none" }}>
                                 <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{peopleProfiles?.[s.address.toLowerCase()]?.displayName || s.author}</span>
+                                {peopleProfiles && !peopleProfiles[s.address.toLowerCase()]?.identityVerified && (
+                                  <span title="This wallet hasn't verified an email or Google account with Taskify, so one person could be behind several wallets like it." style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-dim)", background: "var(--neutral-tint)", padding: "2px 7px", borderRadius: 4, border: "1px solid var(--border)" }}>Unverified</span>
+                                )}
                               </Link>
                               <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(s.createdAt)}</span>
                               {s.isWinner && (
@@ -1284,6 +1287,9 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
                             <Link href={`/profile/${a.address}`} style={{ color: "inherit", textDecoration: "none" }}>
                               <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{peopleProfiles?.[a.address.toLowerCase()]?.displayName || a.author}</span>
+                                {peopleProfiles && !peopleProfiles[a.address.toLowerCase()]?.identityVerified && (
+                                  <span title="This wallet hasn't verified an email or Google account with Taskify, so one person could be behind several wallets like it." style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-dim)", background: "var(--neutral-tint)", padding: "2px 7px", borderRadius: 4, border: "1px solid var(--border)" }}>Unverified</span>
+                                )}
                             </Link>
                             <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(a.createdAt)}</span>
                             {task.status === "OPEN" && isTaskCreator && (

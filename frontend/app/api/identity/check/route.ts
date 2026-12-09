@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { getAddress, isAddress } from "viem";
 import { privyServer } from "@/lib/privy-server";
@@ -21,6 +22,8 @@ import { normalizeEmail } from "@/lib/email-normalize";
 const mask = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export async function POST(req: NextRequest) {
+  const limited = await rateLimit(req, "identity-check", 30, 60);
+  if (limited) return limited;
   if (!privyServer || !supabaseAdmin) {
     return NextResponse.json({ checked: false, conflict: false });
   }

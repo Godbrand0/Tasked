@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { formatUnits } from "viem";
@@ -34,6 +35,8 @@ async function ensureUserOnchainRow(address: string) {
 }
 
 export async function GET(req: NextRequest) {
+  const limited = await rateLimit(req, "submissions-get", 120, 60);
+  if (limited) return limited;
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 503 });
   }
@@ -84,6 +87,8 @@ export async function GET(req: NextRequest) {
 // needed, and anyone may trigger the copy (useful to backfill a join whose
 // save failed). Idempotent: an existing row is returned as-is.
 export async function POST(req: NextRequest) {
+  const limited = await rateLimit(req, "submissions-post", 30, 60);
+  if (limited) return limited;
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 503 });
   }
@@ -151,6 +156,8 @@ export async function POST(req: NextRequest) {
 // page can call this to repair a payout whose save failed after the tx went
 // through.
 export async function PATCH(req: NextRequest) {
+  const limited = await rateLimit(req, "submissions-patch", 20, 60);
+  if (limited) return limited;
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 503 });
   }

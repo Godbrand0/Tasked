@@ -453,6 +453,10 @@ SMTP_FROM=
 # a secret here or there nobody can confirm and those emails are not sent (in-app alerts still are).
 # Also run supabase/migrations/0022 (enum values, on their own) then 0023.
 EMAIL_VERIFY_SECRET=
+# Per-IP API rate limits (lib/rate-limit.ts) need supabase/migrations/0028. Until it's
+# applied, requests are allowed through and the server logs a warning. Optional: a
+# dedicated key for hashing IPs; otherwise one is derived from PRIVY_APP_SECRET.
+RATE_LIMIT_SECRET=
 # Optional: WebSocket RPC for Mezo, if Privy asks for one for the custom chain
 NEXT_PUBLIC_MEZO_WS_URL=
 # Optional: Mezo explorer API for /wallet history. Defaults to mainnet

@@ -1,26 +1,26 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { oauthRedirectUri } from "@/lib/oauth";
+import { beginOAuth, setStartCookies } from "@/lib/oauth-flow";
 
-// Google OAuth 2.0 — same pattern as app/api/auth/github, plain
-// authorization-code flow (no PKCE needed for a confidential server-side
-// client). Register an app at https://console.cloud.google.com/apis/credentials,
+// Google OAuth 2.0, authorization-code flow for a confidential server-side
+// client. Register an app at https://console.cloud.google.com/apis/credentials,
 // add `${NEXT_PUBLIC_BASE_URL}/api/auth/google/callback` as an authorized
-// redirect URI, and set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET below.
+// redirect URI, and set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.
 //
-// Used from both /register (the required identity) and /settings (legacy
-// accounts registered before Google existed, linking it after the fact).
-// return_to is round-tripped through the OAuth `state` param — safe here
-// since, unlike X's PKCE flow, there's no verifier secret that needs a
-// cookie to protect; state is just opaque data Google echoes back as-is.
-
-export function GET(req: NextRequest) {
+// Start with /api/auth/google?address=<wallet>&return_to=<path>. The wallet is
+// required: the link proof and gas grant the callback mints are bound to it.
+// `state` and the rest live in httpOnly cookies (see lib/oauth-flow.ts).
+export async function GET(req: NextRequest) {
+  const limited = await rateLimit(req, "oauth-start", 20, 600);
+  if (limited) return limited;
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
     return new Response("GOOGLE_CLIENT_ID is not set", { status: 500 });
   }
 
-  const requested = req.nextUrl.searchParams.get("return_to") ?? "";
-  const returnTo = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/register";
+  const start = beginOAuth(req, "google", "/register");
+  if ("error" in start) return start.error;
 
   const params = new URLSearchParams({
     client_id: clientId,
@@ -28,10 +28,10 @@ export function GET(req: NextRequest) {
     response_type: "code",
     scope: "openid email profile",
     prompt: "select_account",
-    state: returnTo,
+    state: start.state,
   });
 
-  return NextResponse.redirect(
-    `https://accounts.google.com/o/oauth2/v2/auth?${params}`
-  );
+  const res = NextResponse.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+  setStartCookies(res, "google", start);
+  return res;
 }
