@@ -138,6 +138,31 @@ const FAQ_GROUPS: FaqGroup[] = [
     ],
   },
   {
+    group: "Cashing out to Base",
+    items: [
+      {
+        q: "How do I move my MUSD to Base?",
+        a: "Open Wallet and choose the To Base tab. Enter the MUSD amount and a Base address (your own, or an exchange's Base deposit address), review the estimate, and confirm two small transactions: an approval and the deposit. USDC usually arrives on Base within a minute. The tab uses Skim, a small-amount bridge between Mezo and Base.",
+      },
+      {
+        q: "What does it cost?",
+        a: "Skim takes 2% of the amount, at least $0.05, and the review screen shows exactly what you'll receive before you confirm. Taskify charges nothing. The two Mezo transactions also need a tiny amount of BTC for gas, which the one-time BTC top-up covers.",
+      },
+      {
+        q: "Why can I only withdraw about $1?",
+        a: "Skim is running a pilot with small limits while it's tested with real users: about $1 per withdrawal, one payout per Base address per UTC day, and a daily total across everyone. The tab checks the current limits and tells you before you send if an amount can't be paid. The limits will rise as the pilot goes on.",
+      },
+      {
+        q: "My withdrawal says it's waiting. Is my money safe?",
+        a: "Yes. Your deposit is recorded and will be paid automatically once the reason clears, for example after 00:00 UTC if that Base address already received a payout today, or once the day's total resets. You don't need to do anything or send it again.",
+      },
+      {
+        q: "Can I use my Taskify account on Skim's own site?",
+        a: "Yes. Sign in on Skim with the same email or Google account you use on Taskify and you'll see the same wallet and balance. Use the method you actually sign in with here. If you sign in to Taskify with a wallet or email and only added Gmail to your profile, Google on Skim opens a new, empty wallet; link Google to your login on Taskify first (the Link Google prompt or Settings), then both work.",
+      },
+    ],
+  },
+  {
     group: "Grant voting",
     items: [
       {

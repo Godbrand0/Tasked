@@ -454,6 +454,41 @@ const SECTIONS: DocSection[] = [
           </li>
         </ul>
         <p>Transfers are final: Taskify can&apos;t reverse or recover one, so send a small test amount to a new address first.</p>
+        <h3>Cashing out to Base (To Base tab)</h3>
+        <p>
+          The <Link href="/wallet?tab=base" style={{ color: "var(--primary)" }}>To Base</Link> tab turns MUSD on
+          Mezo into USDC on Base, for example to cash out a bounty through an exchange or spend it in a Base app.
+          It uses <a href="https://skim-bridge.vercel.app/docs.html" target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)" }}>Skim</a>,
+          a small-amount bridge between Mezo and Base, and works from every kind of Taskify sign-in.
+        </p>
+        <ol>
+          <li>Enter an amount of MUSD and the Base address that should receive USDC (<em>Use my address</em> fills in your own; an exchange&apos;s Base deposit address also works).</li>
+          <li>Review the estimate: what you receive in USDC and Skim&apos;s fee (2%, at least $0.05). If an amount can&apos;t be paid right now, the tab says why before you send anything.</li>
+          <li>Confirm two small transactions: an approval for the exact amount, then the deposit. Both are paid in BTC gas, which the one-time top-up covers.</li>
+          <li>The tab follows your transfer until the USDC arrives on Base, usually within a minute, and links both transactions.</li>
+        </ol>
+        <ul>
+          <li>
+            <strong>Limits</strong> — Skim is in a pilot with small limits: about $1 per withdrawal, one payout per Base
+            address per UTC day, and a daily total for everyone. A second withdrawal to the same Base address on the
+            same day is not lost: it waits and is paid automatically after 00:00 UTC.
+          </li>
+          <li>
+            <strong>First load</strong> — Skim&apos;s service sleeps when idle, so the tab can take up to a minute to
+            connect the first time.
+          </li>
+          <li>
+            <strong>Skim&apos;s own site</strong> — you can also sign in on Skim with the same email or Google
+            account you use here and reach the same wallet. Use the sign-in method you actually use on Taskify: if
+            your Gmail is only saved on your profile, link Google to your login first (see the FAQ), or Google on Skim
+            opens a new, empty wallet.
+          </li>
+          <li>
+            <strong>Who runs it</strong> — Skim is a separate service, not part of Taskify or Mezo. Taskify
+            doesn&apos;t hold your funds during the transfer. Like any transfer, a withdrawal to the wrong Base
+            address can&apos;t be reversed.
+          </li>
+        </ul>
       </>
     ),
   },
