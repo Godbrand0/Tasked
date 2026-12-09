@@ -1,22 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import TaskCard from "@/components/ui/TaskCard";
 import PageShell, { Container } from "@/components/ui/PageShell";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
-import { IconSearch } from "@/components/icons";
+import { IconHourglass, IconSearch } from "@/components/icons";
 import { TIERS } from "@/lib/constants";
 import { useWallet } from "@/lib/wallet-context";
 import { useAllTasks, useUsersBatch, useProfilesBatch, useTasksWithCounts, mapOnChainTask } from "@/lib/use-taskify";
 import { useHiddenTaskIds, visibleTasks } from "@/lib/use-moderation";
+import { isEndingSoon } from "@/lib/ending-soon";
 
-const STATUS_FILTERS = ["All", "Open", "In Progress", "Submitted", "Completed"];
+const STATUS_FILTERS = ["All", "Open", "Ending soon", "In Progress", "Submitted", "Completed"];
 const STATUS_MAP: Record<string, string[]> = {
   "All":         [],
   "Open":        ["OPEN", "GRANT_PENDING"],
+  "Ending soon": ["OPEN"], // further narrowed to the last 24 hours below
   "In Progress": ["ASSIGNED", "IN_PROGRESS"],
   "Submitted":   ["SUBMITTED"],
   "Completed":   ["FUNDS_RELEASED"],
@@ -56,7 +58,19 @@ export default function TasksPage() {
 
   const tasks = useTasksWithCounts(baseTasks);
 
-  const filtered = tasks.filter(t => {
+  // "Ending soon" depends on the clock, so while that filter is on, re-check
+  // every 30s; tasks drop in and out of the list as they cross the marks.
+  const endingSoonOnly = statusFilter === "Ending soon";
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!endingSoonOnly) return;
+    setNowMs(Date.now());
+    const id = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, [endingSoonOnly]);
+
+  const matching = tasks.filter(t => {
+    if (endingSoonOnly && !isEndingSoon(t.status, t.deadline, nowMs)) return false;
     if (search && !t.title.toLowerCase().includes(search.toLowerCase()) && !t.tags?.some(tag => tag.toLowerCase().includes(search.toLowerCase()))) return false;
     if (statusFilter !== "All" && !STATUS_MAP[statusFilter].includes(t.status)) return false;
     if (kindFilter !== "all" && t.kind !== kindFilter) return false;
@@ -64,6 +78,8 @@ export default function TasksPage() {
     if (fundingFilter !== "all" && t.fundingType !== fundingFilter) return false;
     return true;
   });
+  // Soonest deadline first when looking at what's about to close.
+  const filtered = endingSoonOnly ? [...matching].sort((a, b) => a.deadline - b.deadline) : matching;
 
   const activeFilterCount = [statusFilter !== DEFAULT_STATUS_FILTER, kindFilter !== "all", tierFilter !== null, fundingFilter !== "all"].filter(Boolean).length;
   const isContributor = connected && isRegistered && role === "contributor";
@@ -181,6 +197,14 @@ export default function TasksPage() {
                 title="No open tasks right now"
                 description="New tasks show up here as soon as they're posted."
                 action={<Button variant="outline" onClick={() => setStatusFilter("All")}>Browse all tasks</Button>}
+              />
+            ) : endingSoonOnly && !search && activeFilterCount === 1 ? (
+              <EmptyState
+                size="lg"
+                icon={IconHourglass}
+                title="Nothing closes in the next 24 hours"
+                description="Open tasks with less than a day left show up here."
+                action={<Button variant="outline" onClick={() => setStatusFilter(DEFAULT_STATUS_FILTER)}>See all open tasks</Button>}
               />
             ) : (
               <EmptyState size="lg" icon={IconSearch} title="No tasks match your filters" description="Try adjusting your search or filters" />

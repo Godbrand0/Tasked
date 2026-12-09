@@ -4,6 +4,7 @@ import { formatMUSD } from "@/lib/constants";
 import { Badge, TierRangeBadge, StatusBadge } from "./Badge";
 import Avatar from "./Avatar";
 import Countdown from "./Countdown";
+import EndingSoonBadge from "./EndingSoonBadge";
 import { IconMegaphone } from "@/components/icons";
 import ShareButton from "@/components/ui/ShareButton";
 import { absoluteUrl } from "@/lib/url";
@@ -14,9 +15,10 @@ export default function TaskCard({ task, creatorAvatarUrl, reserveActionSpace = 
   return (
     <Link href={`/tasks/${task.id}`} style={{ textDecoration: "none", display: "block", height: "100%" }}>
       <div className="card-hover" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)", padding: 24, boxShadow: "var(--shadow-sm)", cursor: "pointer", height: "100%", display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 12 }}>
           <StatusBadge status={task.status} />
-          <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end", minWidth: 0 }}>
+            <EndingSoonBadge status={task.status} deadline={task.deadline} size="sm" />
             {task.kind === "community" && <Badge color="blue"><IconMegaphone size={12} /> Community</Badge>}
             {task.fundingType === "grant" && <Badge color="purple">Grant</Badge>}
           </div>

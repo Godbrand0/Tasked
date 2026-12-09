@@ -293,6 +293,29 @@ body {
   animation: dropdown-in var(--duration-base) var(--ease-out);
 }
 
+/* "Ending soon" badge: scales in from its own centre when a task enters the
+ * last 24 hours (also on page load), and the hourglass tips over once so the
+ * eye catches it. No looping motion; reduced-motion users get it instantly
+ * via the global rule below. */
+@keyframes ending-soon-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hourglass-flip {
+  0%, 35% { transform: rotate(0deg); }
+  100% { transform: rotate(180deg); }
+}
+
+.ending-soon-badge {
+  animation: ending-soon-in 240ms var(--ease-out) both;
+  transform-origin: center;
+}
+
+.ending-soon-icon {
+  animation: hourglass-flip 700ms var(--ease-out) 160ms both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
