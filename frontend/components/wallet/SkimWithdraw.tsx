@@ -75,7 +75,12 @@ export default function SkimWithdraw({ address }: { address: string }) {
     return "";
   }, [cfg, musd]);
   const min = musd ? decimalToUnits(musd.min, 18) : BigInt(0);
-  const max = musd ? decimalToUnits(musd.max, 18) : BigInt(0);
+  // Skim caps each payout separately (maxPayoutUsdc) and that cap can be lower than the asset's deposit max, so
+  // the real limit is whichever is smaller. MUSD is ~$1, so the USDC cap reads directly as MUSD.
+  const maxStr = musd
+    ? cfg?.maxPayoutUsdc && Number(cfg.maxPayoutUsdc) < Number(musd.max) ? String(Number(cfg.maxPayoutUsdc)) : musd.max
+    : "0";
+  const max = decimalToUnits(maxStr, 18);
 
   // ── form ──
   const [amount, setAmount] = useState("");
@@ -87,7 +92,7 @@ export default function SkimWithdraw({ address }: { address: string }) {
   const parsed = parseTokenAmount(amount, musdRawBalance);
   const amountError = !parsed.ok ? parsed.error
     : parsed.value < min ? `The smallest withdrawal is ${musd?.min} MUSD.`
-    : parsed.value > max ? `The largest withdrawal right now is ${musd?.max} MUSD.`
+    : parsed.value > max ? `The largest withdrawal right now is ${maxStr} MUSD.`
     : "";
   const recipient = useMemo(() => {
     const raw = to.trim();
@@ -301,7 +306,7 @@ export default function SkimWithdraw({ address }: { address: string }) {
                 </button>
               </div>
               <input id="skim-amount" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => setTouched((s) => ({ ...s, amount: true }))}
-                placeholder={`${musd?.min} – ${musd?.max}`} inputMode="decimal" autoComplete="off" style={input} />
+                placeholder={`${musd?.min} – ${maxStr}`} inputMode="decimal" autoComplete="off" style={input} />
               {touched.amount && amountError && <FieldError>{amountError}</FieldError>}
             </div>
 
