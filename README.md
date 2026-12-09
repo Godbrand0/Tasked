@@ -62,7 +62,7 @@ Every ~30 days a fee distribution wave closes. 40% of all collected protocol fee
 
 ## Experience Matching
 
-Experience levels are discrete integer tiers stored on-chain. When a creator posts a **Development** task they set a minimum and maximum tier. When a contributor registers they declare their own tier. The `applyForTask` function enforces the gate at the contract level — applications outside the allowed range revert with `ExperienceMismatch()`, not just filtered in the UI.
+Experience levels are discrete integer tiers stored on-chain. When a creator posts a **Development** task they set a minimum and maximum tier. Everyone declares their own tier when they register, since anyone can apply to tasks. The `applyForTask` function enforces the gate at the contract level — applications outside the allowed range revert with `ExperienceMismatch()`, not just filtered in the UI.
 
 | Tier | Label | Approximate Experience |
 |---|---|---|
@@ -72,7 +72,7 @@ Experience levels are discrete integer tiers stored on-chain. When a creator pos
 | `3` | Senior | 3 – 5 years |
 | `4` | Expert | 5+ years |
 
-Contributors can update their tier at any time via `updateExperience`, but a 1-day cooldown (`EXPERIENCE_UPDATE_COOLDOWN`) applies after each update to prevent gaming active application windows.
+Any registered wallet can update its tier at any time via `updateExperience`, but a 1-day cooldown (`EXPERIENCE_UPDATE_COOLDOWN`) applies after each update to prevent gaming active application windows.
 
 **Community tasks skip this gate entirely** — `experienceMin`/`experienceMax` are always `0` and `joinCommunityTask` doesn't check tier or role at all.
 
@@ -186,15 +186,16 @@ Voting weight has no divisor/formula of Taskify's own — it's a live, unscaled 
 #### User Module
 | Function | Who Can Call | Description |
 |---|---|---|
-| `registerUser` | Anyone | Register with username, role, experience tier, GitHub/X verification flags |
-| `updateExperience` | Contributors | Update experience tier (subject to cooldown) |
+| `registerUser` | Anyone | Register with username, starting role, experience tier, GitHub/X verification flags |
+| `setRole` | Any registered user | Switch between Creator and Contributor (1-hour cooldown, first switch free). A label only, it never gates any action |
+| `updateExperience` | Any registered user | Update experience tier (subject to cooldown) |
 | `setXVerified` | Any registered user | Link/unlink X independently of role or registration — unlocks Community tasks |
 
 #### Development Task Module
 | Function | Who Can Call | Description |
 |---|---|---|
-| `createTask` | Creators | Post a Development bounty and lock MUSD in escrow |
-| `applyForTask` | Contributors | Apply (experience gate enforced on-chain) |
+| `createTask` | Any registered user | Post a Development bounty and lock MUSD in escrow |
+| `applyForTask` | Any registered user except the task's creator | Apply (experience gate enforced on-chain) |
 | `assignTask` | Task creator | Assign an applicant |
 | `startTask` / `submitTask` | Assigned contributor | Move status to `IN_PROGRESS` / `SUBMITTED` |
 | `approveAndRelease` | Task creator | Release escrowed funds to the assignee |
@@ -203,7 +204,7 @@ Voting weight has no divisor/formula of Taskify's own — it's a live, unscaled 
 #### Community Task Module
 | Function | Who Can Call | Description |
 |---|---|---|
-| `createCommunityTask` | Creators | Post a Community bounty (max winners, no experience gate), lock MUSD in escrow |
+| `createCommunityTask` | Any registered user | Post a Community bounty (max winners, no experience gate), lock MUSD in escrow |
 | `joinCommunityTask` | Any registered user (not the creator) | Join with a proof-of-participation link |
 | `selectWinners` | Task creator | Pick up to N joined addresses; splits escrow evenly, pays all in one tx |
 
@@ -256,16 +257,28 @@ Not a formula Taskify computes — a live external read. `getProposalVotingWeigh
 
 ## User Roles & Identity
 
-Task-kind eligibility is decoupled from `Role` — a Contributor who links X can pick up Community tasks on the same wallet without re-registering.
+`Role` (Creator or Contributor) is an identity label, not a permission. You pick a starting role at registration and can switch any time with `setRole` (first switch is free, then a 1-hour `ROLE_CHANGE_COOLDOWN`). Every registered wallet can post tasks, apply to tasks, support the grant pool and vote (if approved), whatever its role. Tasks and applications are keyed by address, so switching never affects anything in flight.
+
+What actually gates an action is the relationship or a qualification, not the role:
+
+| Rule | Enforced by |
+|---|---|
+| You can't apply to, join, be assigned to, or win your own task | `applyForTask` / `joinCommunityTask` revert with `NotAuthorized()` |
+| You can't vote on your own grant application | `voteOnGrant` reverts with `NotAuthorized()` |
+| Development tasks need a matching experience tier | `applyForTask` reverts with `ExperienceMismatch()` |
+| Community tasks need X linked (client-side) | `xVerified` |
+| Grant voting needs real veBTC weight and pilot approval | `approvedVoters` + `getProposalVotingWeight` |
+
+The role decides your default dashboard view and the badge shown on your profile.
 
 ### Creator
-Posts Development tasks (locks MUSD, sets an experience range) or Community tasks (locks MUSD, sets a max winner count), or applies for community-funded grants. Receives wave rewards proportional to self-funded tasks posted per epoch.
+The "mostly funds work" identity. Posts Development tasks (locks MUSD, sets an experience range) or Community tasks (locks MUSD, sets a max winner count), or applies for community-funded grants. Wave rewards are proportional to self-funded tasks posted per epoch, regardless of role.
 
 ### Contributor
-Finds Development work via the experience-matched task feed, applies on-chain, and earns MUSD when the creator approves. GitHub verification is expected for this path. Can *also* join Community tasks if X-linked — same wallet, no re-registration.
+The "mostly takes work" identity. Finds Development work via the experience-matched task feed, applies on-chain, and earns MUSD when the creator approves. Can also join Community tasks if X-linked, and can post tasks of their own.
 
 ### Support & Voting — capabilities, not a role
-Any registered wallet, Creator or Contributor, can support the grant pool and/or vote on grants; neither requires the other. Depositing MUSD permanently into the grant pool (see `/support`) is ecosystem patronage, not a loan, and earns a patron tier based on cumulative deposits, but grants no voting power on its own. Voting on grant proposals (see `/vote`) uses the veBTC position already held on Mezo Earn, read live and never custodied by Taskify, and currently requires being on the pilot approved-voter whitelist in addition to holding real veBTC weight — independent of role and of having deposited anything.
+Any registered wallet, Creator or Contributor, can support the grant pool and/or vote on grants; neither requires the other. Depositing MUSD permanently into the grant pool (see `/support`) is ecosystem patronage, not a loan, and earns a patron tier based on cumulative deposits, but grants no voting power on its own. Voting on grant proposals (see `/vote`) uses the veBTC position already held on Mezo Earn, read live and never custodied by Taskify, and currently requires being on the pilot approved-voter whitelist in addition to holding real veBTC weight — independent of role and of having deposited anything. You also can't vote on your own grant application.
 
 ### GitHub vs. X verification
 Both are self-declared booleans on `User` (`githubVerified`, `xVerified`) — the contract trusts whatever the frontend passes at registration (or later, for X, via `setXVerified`). GitHub verification is backed by real OAuth today (see `frontend/app/api/auth/github`); X verification is currently self-declared, a placeholder for real OAuth later.

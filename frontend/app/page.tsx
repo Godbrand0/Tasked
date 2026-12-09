@@ -538,8 +538,8 @@ function RolesSection() {
       color: "var(--success)",
       bg: "color-mix(in srgb, var(--success) 9%, transparent)",
       title: "Support & Vote",
-      subtitle: "Shape what gets built, any role",
-      desc: "Any registered wallet (Owner or Contributor) can deposit MUSD to fund the grant pool and earn Patron tiers. Voting on grant applications is separate: gated by the veBTC position you already hold on Mezo Earn, not by role or by depositing.",
+      subtitle: "Shape what gets built, whatever your role",
+      desc: "Any registered wallet can deposit MUSD to fund the grant pool and earn Patron tiers. Voting on grant applications is separate: gated by the veBTC position you already hold on Mezo Earn, not by role or by depositing.",
       features: [
         "Permanent MUSD deposits → patron tiers, open to any registered wallet",
         "Voting weight read live from your veBTC lock on Mezo Earn",
@@ -558,10 +558,10 @@ function RolesSection() {
         <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
           <SectionLabel>Who is Taskify for?</SectionLabel>
           <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
-            Two roles. One closed-loop economy.
+            Pick a role. Do it all. One closed-loop economy.
           </h2>
           <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12 }}>
-            Every participant strengthens Taskify for everyone else.
+            Your role is how you identify, and you can switch it any time. It never limits what you can do: anyone can post, apply, support and vote.
           </p>
         </Reveal>
 

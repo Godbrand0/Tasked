@@ -81,7 +81,7 @@ export default function LeaderboardPage() {
           </div>
           <h1 style={{ fontSize: 36, fontWeight: 800, color: "var(--text)", margin: "0 0 12px", letterSpacing: "-0.02em" }}>Top Owners</h1>
           <p style={{ fontSize: 16, color: "var(--text-dim)", margin: "0 auto", maxWidth: 520, textAlign: "justify" }}>
-            Ranked by self-funded tasks posted this wave (Wave #{wave.waveId}). Grant-funded tasks don't count; only owners who commit their own MUSD earn wave rewards.
+            Ranked by self-funded tasks posted this wave (Wave #{wave.waveId}). Grant-funded tasks don't count; only posters who commit their own MUSD earn wave rewards.
           </p>
         </div>
 

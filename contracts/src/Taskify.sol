@@ -105,6 +105,7 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     uint256 public constant WAVE_EPOCH_DURATION = 30 days;
     uint256 public constant GRANT_VOTING_DURATION = 3 days;
     uint256 public constant EXPERIENCE_UPDATE_COOLDOWN = 1 days;
+    uint256 public constant ROLE_CHANGE_COOLDOWN = 1 hours;
 
     uint256 public constant MIN_TASK_AMOUNT = 1e18; // 1 MUSD (18 decimals)
     uint256 public constant MIN_PATRON_DEPOSIT = 50e18; // 50 MUSD
@@ -141,7 +142,7 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     struct User {
         string username;
         Role role;
-        uint8 experienceLevel; // 0-4, contributors only
+        uint8 experienceLevel; // 0-4, applies to every wallet (anyone can apply to Development tasks)
         uint256 tasksCompleted;
         uint256 totalEarned;
         bool githubVerified;
@@ -249,6 +250,7 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
 
     // ----- Events -----
     event UserRegistered(address indexed user, Role role, uint8 experienceLevel);
+    event RoleChanged(address indexed user, Role oldRole, Role newRole);
     event ExperienceUpdated(address indexed user, uint8 newTier);
     event TaskCreated(uint256 indexed taskId, address indexed creator, uint256 amount, address token);
     event GrantApplied(uint256 indexed taskId, address indexed creator, uint256 amount);
@@ -378,7 +380,7 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
         users[msg.sender] = User({
             username: username,
             role: role,
-            experienceLevel: role == Role.Contributor ? experienceLevel : 0,
+            experienceLevel: experienceLevel,
             tasksCompleted: 0,
             totalEarned: 0,
             githubVerified: githubVerified,
@@ -405,10 +407,30 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
         users[msg.sender].xVerified = verified;
     }
 
+    /// @notice Switch your primary role (Creator <-> Contributor). The role is
+    /// an identity/organizing label, not a permission: every registered wallet
+    /// can post tasks, apply to tasks, support and vote regardless of it. The
+    /// first change is free; later ones are rate-limited by ROLE_CHANGE_COOLDOWN.
+    /// Tasks and applications are keyed by address, so switching never affects
+    /// anything already in flight.
+    function setRole(Role newRole) external {
+        User storage user = users[msg.sender];
+        if (user.role == Role.None) revert UserNotRegistered();
+        if (newRole != Role.Creator && newRole != Role.Contributor) revert InvalidRole();
+        if (newRole == user.role) revert InvalidRole();
+        uint256 last = lastRoleChangeAt[msg.sender];
+        if (last != 0 && block.timestamp < last + ROLE_CHANGE_COOLDOWN) revert CooldownActive();
+
+        Role oldRole = user.role;
+        user.role = newRole;
+        lastRoleChangeAt[msg.sender] = block.timestamp;
+
+        emit RoleChanged(msg.sender, oldRole, newRole);
+    }
+
     function updateExperience(uint8 newTier) external {
         User storage user = users[msg.sender];
         if (user.role == Role.None) revert UserNotRegistered();
-        if (user.role != Role.Contributor) revert InvalidRole();
         if (newTier > TIER_EXPERT) revert InvalidExperience();
         if (block.timestamp < user.lastExperienceUpdate + EXPERIENCE_UPDATE_COOLDOWN) revert CooldownActive();
 
@@ -465,7 +487,6 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     ) external nonReentrant returns (uint256) {
         User storage user = users[msg.sender];
         if (user.role == Role.None) revert UserNotRegistered();
-        if (user.role != Role.Creator) revert InvalidRole();
         if (amount < MIN_TASK_AMOUNT) revert InvalidAmount();
         if (token != musd && token != mezo) revert InvalidToken();
         if (experienceMin > experienceMax) revert InvalidExperience();
@@ -510,7 +531,6 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     ) external nonReentrant returns (uint256) {
         User storage user = users[msg.sender];
         if (user.role == Role.None) revert UserNotRegistered();
-        if (user.role != Role.Creator) revert InvalidRole();
         if (amount < MIN_TASK_AMOUNT) revert InvalidAmount();
         if (token != musd && token != mezo) revert InvalidToken();
         if (maxWinners == 0 || maxWinners > 20) revert InvalidWinnerCount();
@@ -577,7 +597,6 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     ) external returns (uint256) {
         User storage user = users[msg.sender];
         if (user.role == Role.None) revert UserNotRegistered();
-        if (user.role != Role.Creator) revert InvalidRole();
         if (amount < MIN_TASK_AMOUNT) revert InvalidAmount();
         if (experienceMin > experienceMax) revert InvalidExperience();
         if (experienceMax > TIER_EXPERT) revert InvalidExperience();
@@ -623,6 +642,7 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
         if (task.creator == address(0)) revert TaskNotFound();
         GrantVote storage vote = grantVotes[taskId];
         if (users[msg.sender].role == Role.None) revert NoStake();
+        if (msg.sender == task.creator) revert NotAuthorized();
         if (!approvedVoters[msg.sender]) revert NotApprovedVoter();
 
         if (task.status != Status.GrantPending) revert InvalidStatus();
@@ -713,7 +733,7 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
         if (task.creator == address(0)) revert TaskNotFound();
         if (task.kind != TaskKind.Development) revert TaskKindMismatch();
 
-        if (contributor.role != Role.Contributor) revert InvalidRole();
+        if (msg.sender == task.creator) revert NotAuthorized();
         if (task.status != Status.Open) revert InvalidStatus();
         uint8 exp = contributor.experienceLevel;
         if (exp < task.experienceMin || exp > task.experienceMax) revert ExperienceMismatch();
@@ -1074,8 +1094,10 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     address public pendingOwner;
     mapping(uint256 => uint256) public waveClaimedTasks;
     mapping(uint256 => uint256) public waveClaimedAmount;
+    /// @dev Last time a wallet called setRole (0 = never), for ROLE_CHANGE_COOLDOWN.
+    mapping(address => uint256) public lastRoleChangeAt;
 
     /// @dev Reserved slots — see the upgrade storage rule above. 50 at the
-    /// initial deployment, minus the 3 slots added since.
-    uint256[47] private __gap;
+    /// initial deployment, minus the 4 slots added since.
+    uint256[46] private __gap;
 }

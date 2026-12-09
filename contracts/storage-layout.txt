@@ -23,4 +23,5 @@
 22	0	pendingOwner	t_address
 23	0	waveClaimedTasks	t_mapping(t_uint256,t_uint256)
 24	0	waveClaimedAmount	t_mapping(t_uint256,t_uint256)
-25	0	__gap	t_array(t_uint256)_storage
+25	0	lastRoleChangeAt	t_mapping(t_address,t_uint256)
+26	0	__gap	t_array(t_uint256)_storage

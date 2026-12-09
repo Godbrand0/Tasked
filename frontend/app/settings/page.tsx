@@ -9,10 +9,10 @@ import { Badge, TierBadge } from "@/components/ui/Badge";
 import { TIERS, ROLE_LABELS, MEZO_NETWORK_NAME } from "@/lib/constants";
 import { useWallet } from "@/lib/wallet-context";
 import { TASKIFY_ADDRESS } from "@/lib/taskify";
-import { useAllTasks, useTaskifyTx } from "@/lib/use-taskify";
+import { useAllTasks, useTaskifyTx, useRoleChangeCooldown } from "@/lib/use-taskify";
 import { formatContractError } from "@/lib/errors";
 import { oauthErrorMessage } from "@/lib/oauth-errors";
-import { IconUser, IconAward, IconBell, IconLock, IconAlertTriangle, IconCheck } from "@/components/icons";
+import { IconUser, IconBriefcase, IconAward, IconBell, IconLock, IconAlertTriangle, IconCheck } from "@/components/icons";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useLinkGoogleToLogin } from "@/lib/use-link-google";
 
@@ -33,10 +33,11 @@ const NOTIF_ITEMS: { key: NotifKey; label: string; desc: string }[] = [
   { key: "new_community_task",    label: "New Community tasks",   desc: "When anyone posts a new Community task (off by default)" },
 ];
 
-type Section = "profile" | "experience" | "notifications" | "wallet" | "danger";
+type Section = "profile" | "role" | "experience" | "notifications" | "wallet" | "danger";
 
 const SECTIONS: { id: Section; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
   { id: "profile",       label: "Profile",       icon: IconUser },
+  { id: "role",          label: "Role",          icon: IconBriefcase },
   { id: "experience",    label: "Experience",    icon: IconAward },
   { id: "notifications", label: "Notifications", icon: IconBell },
   { id: "wallet",        label: "Wallet",        icon: IconLock },
@@ -53,7 +54,7 @@ export default function SettingsPage() {
 
 function SettingsPageInner() {
   const {
-    username, onchainUsername, role, experienceLevel,
+    username, onchainUsername, role, changeRole, experienceLevel,
     githubVerified, githubHandle, linkGithub, unlinkGithub,
     xVerified, xHandle, linkX, unlinkX,
     googleVerified, googleEmail, googleName, linkGoogle,
@@ -68,6 +69,9 @@ function SettingsPageInner() {
   const activeSection = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0];
   const [usernameInput, setUsernameInput] = useState(username);
   const [bio, setBio] = useState("");
+  const { lastRoleChangeAt, cooldownSeconds, refetch: refetchRoleCooldown } = useRoleChangeCooldown(address);
+  const [roleSwitching, setRoleSwitching] = useState(false);
+  const [roleError, setRoleError] = useState("");
   const [expTier, setExpTier] = useState(experienceLevel);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -275,6 +279,21 @@ function SettingsPageInner() {
       setEmailNotice("Couldn't send the confirmation email.");
     } finally {
       setResending(false);
+    }
+  }
+
+  const roleCooldownLeft = Math.max(0, lastRoleChangeAt + cooldownSeconds - Math.floor(Date.now() / 1000));
+
+  async function handleRoleSwitch(next: "creator" | "contributor") {
+    setRoleSwitching(true);
+    setRoleError("");
+    try {
+      await changeRole(next);
+      await refetchRoleCooldown();
+    } catch (err) {
+      setRoleError(formatContractError(err, "Couldn't switch your role. Try again in a moment."));
+    } finally {
+      setRoleSwitching(false);
     }
   }
 
@@ -499,12 +518,52 @@ function SettingsPageInner() {
               </div>
             )}
 
+            {/* Role */}
+            {active === "role" && (
+              <div>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 8px" }}>Your Role</h2>
+                <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 24px", lineHeight: 1.6 }}>
+                  Your role is how you identify on Taskify. It sets your default dashboard and how others see your profile. It never limits what you can do: anyone can post tasks, apply to tasks, support the pool and vote. Switching is stored on-chain and can be done once an hour. Tasks you&apos;ve already posted or applied to aren&apos;t affected.
+                </p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {([
+                    { id: "creator" as const, title: "Owner", desc: "You mostly fund and post work.", color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)" },
+                    { id: "contributor" as const, title: "Contributor", desc: "You mostly take on work and get paid.", color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)" },
+                  ]).map((r) => {
+                    const current = role === r.id;
+                    return (
+                      <div key={r.id} style={{ background: current ? r.bg : "var(--surface-2)", border: `1px solid ${current ? r.color + "50" : "var(--border)"}`, borderRadius: 12, padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                        <div>
+                          <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{r.title}</div>
+                          <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{r.desc}</div>
+                        </div>
+                        {current ? (
+                          <span style={{ fontSize: 12, fontWeight: 700, color: r.color }}>✓ Current role</span>
+                        ) : (
+                          <button onClick={() => handleRoleSwitch(r.id)} disabled={roleSwitching || roleCooldownLeft > 0} className="btn-motion"
+                            style={{ background: "var(--primary)", border: "none", color: "var(--bg)", fontWeight: 700, fontSize: 13, padding: "9px 18px", borderRadius: 8, cursor: roleSwitching || roleCooldownLeft > 0 ? "not-allowed" : "pointer", opacity: roleSwitching || roleCooldownLeft > 0 ? 0.5 : 1 }}>
+                            {roleSwitching ? "Switching…" : `Switch to ${r.title}`}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                {roleCooldownLeft > 0 && (
+                  <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 12 }}>
+                    You switched recently. You can switch again in about {Math.ceil(roleCooldownLeft / 60)} min.
+                  </div>
+                )}
+                {roleError && <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 12 }}>{roleError}</div>}
+              </div>
+            )}
+
             {/* Experience */}
             {active === "experience" && (
               <div>
                 <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 8px" }}>Experience Level</h2>
                 <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 24px", lineHeight: 1.6 }}>
-                  Your experience tier gates which tasks you can apply to. Updates cost a small network fee and have a ~1 day cooldown.
+                  Your experience tier gates which Development tasks you can apply to, whatever your role. Updates cost a small network fee and have a ~1 day cooldown.
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
                   {TIERS.map((tier) => (

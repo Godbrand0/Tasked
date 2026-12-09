@@ -85,7 +85,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const taskId = Number(id);
-  const { role, connected, isRegistered, connect, address, xVerified, xHandle } = useWallet();
+  const { connected, isRegistered, connect, address, xVerified, xHandle, experienceLevel } = useWallet();
   const { send } = useTaskifyTx();
 
   const { task: onchainTask, isLoading: taskLoading, refetch: refetchTask } = useTaskifyTask(taskId);
@@ -485,11 +485,13 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
   const slotsMax = 5; // hard cap at 5 per task
   const slotsLeft = Math.max(0, slotsMax - slotsUsed);
 
-  const isContributor = role === "contributor";
-  const isCreator = role === "creator";
   const isAssignee = Boolean(address && task.assignee && address.toLowerCase() === task.assignee.toLowerCase());
   const isTaskCreator = Boolean(address && address.toLowerCase() === task.creator.toLowerCase());
   const viewerIsAdmin = isAdmin(address);
+  // Role is only an identity label — anyone registered can apply, as long as
+  // the task isn't their own and their experience tier fits the task's range.
+  const tierOk = experienceLevel >= task.experienceMin && experienceLevel <= task.experienceMax;
+  const canApplyNow = Boolean(motivation.trim()) && slotsLeft > 0 && tierOk;
   const isCommunity = task.kind === "community";
   const maxWinners = task.maxWinners ?? 1;
   // The contract is the source of truth: if this wallet joined on-chain, never
@@ -1505,7 +1507,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                       Sign in to Join
                     </button>
                   </SideCard>
-                ) : isCreator ? null : (
+                ) : isTaskCreator ? null : (
                   <SideCard style={{ border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>
                     <SideCardTitle color="var(--primary)">Join this Task</SideCardTitle>
                     {xVerified && (
@@ -1563,7 +1565,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                       Sign in to Apply
                     </button>
                   </SideCard>
-                ) : isContributor ? (
+                ) : !isTaskCreator ? (
                   <SideCard style={{ border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>
                     <SideCardTitle color="var(--primary)">Apply for this Bounty</SideCardTitle>
                     {/* Slot info — contributors only */}
@@ -1594,11 +1596,17 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                           onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
                           onBlur={e => (e.target.style.borderColor = "var(--border)")}
                         />
+                        {!tierOk && (
+                          <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "justify", lineHeight: 1.6, marginBottom: 10 }}>
+                            This task needs {minTier.label}{task.experienceMin !== task.experienceMax ? ` to ${maxTier.label}` : ""} experience; your tier is {TIERS[experienceLevel]?.label ?? "unset"}.{" "}
+                            <Link href="/settings" style={{ color: "var(--primary)" }}>Update your experience tier</Link> if that's out of date.
+                          </div>
+                        )}
                         <button
-                          disabled={!motivation.trim() || applying || slotsLeft === 0}
+                          disabled={!canApplyNow || applying}
                           onClick={handleApply}
                           className="btn-motion"
-                          style={{ width: "100%", background: (motivation.trim() && slotsLeft > 0) ? "var(--primary)" : "var(--border)", color: (motivation.trim() && slotsLeft > 0) ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: (motivation.trim() && slotsLeft > 0) ? "pointer" : "not-allowed", opacity: applying ? 0.7 : 1 }}>
+                          style={{ width: "100%", background: canApplyNow ? "var(--primary)" : "var(--border)", color: canApplyNow ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: canApplyNow ? "pointer" : "not-allowed", opacity: applying ? 0.7 : 1 }}>
                           {applying ? "Submitting…" : slotsLeft === 0 ? "No slots remaining" : "Apply →"}
                         </button>
                         {applyError && (
@@ -1610,13 +1618,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                       </>
                     )}
                   </SideCard>
-                ) : isCreator ? null : (
-                  <SideCard>
-                    <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.6, margin: 0 }}>
-                      Only contributors can apply to tasks. <Link href="/register" style={{ color: "var(--primary)" }}>Register as a contributor</Link>.
-                    </p>
-                  </SideCard>
-                )}
+                ) : null}
               </>
             )}
 

@@ -35,7 +35,7 @@ interface ImagePreview { name: string; url: string; size: number; file: File }
 
 export default function CreatePage() {
   const router = useRouter();
-  const { connected, isRegistered, role } = useWallet();
+  const { connected, isRegistered } = useWallet();
   const { address } = useAccount();
   const { ensureApproval } = useApproveIfNeeded();
   const { send } = useTaskifyTx();
@@ -282,22 +282,6 @@ export default function CreatePage() {
           <Link href="/register" className="btn-motion" style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px 32px", borderRadius: 12, textDecoration: "none", display: "inline-block" }}>
             Sign up →
           </Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (role !== "creator") {
-    return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-        <Navbar />
-        <div style={{ maxWidth: 500, margin: "120px auto", textAlign: "center", padding: "0 24px" }}>
-          <div style={{ display: "flex", justifyContent: "center", color: "var(--text-faint)", marginBottom: 20 }}><IconBriefcase size={44} /></div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, color: "var(--text)", marginBottom: 12 }}>Owner access only</h1>
-          <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, marginBottom: 28 }}>
-            Task posting is restricted to Owner accounts. Your current role is <strong style={{ color: "var(--text)" }}>{role}</strong>.
-          </p>
-          <Link href="/tasks" className="btn-motion" style={{ color: "var(--primary)", fontSize: 14, textDecoration: "none" }}>← Browse bounties instead</Link>
         </div>
       </div>
     );

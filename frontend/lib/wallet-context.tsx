@@ -111,6 +111,8 @@ interface WalletContextValue extends WalletState {
   }) => Promise<void>;
   /** Re-read the native BTC balance (e.g. after a gas top-up) and return it in wei. */
   refetchNativeBalance: () => Promise<bigint>;
+  /** Switch your primary role. An identity label only (it never restricts what you can do), rate-limited on-chain. */
+  changeRole: (role: UserRole) => Promise<void>;
   linkX: (handle: string, avatar: string | undefined, linkProof: string) => Promise<void>;
   unlinkX: () => Promise<void>;
   /** Off-chain only — there's no on-chain setGithubVerified, unlike X's setXVerified. */
@@ -402,6 +404,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     await refetchUser();
   }
 
+  async function changeRole(newRole: UserRole) {
+    if (!address || !onchainUser.role) return;
+    await send("setRole", [ROLE_ID[newRole]]);
+    await refetchUser();
+  }
+
   // Off-chain only, same as linkGithub. The contract has setXVerified /
   // users[].xVerified, but nothing on-chain reads it (joinCommunityTask
   // doesn't check it), so a gas transaction + wallet popup just to attach a
@@ -536,6 +544,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     signInWithWallet,
     switchToLinkedWallet: linkedConnected ? () => setActiveWallet(linkedConnected) : null,
     register,
+    changeRole,
     linkX,
     unlinkX,
     linkGithub,

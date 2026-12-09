@@ -16,7 +16,7 @@ function daysBetween(seconds: number) {
 }
 
 export default function WavePage() {
-  const { connected, isRegistered, role, address } = useWallet();
+  const { connected, isRegistered, address } = useWallet();
   const { send } = useTaskifyTx();
   const { wave, isLoading: waveLoading } = useCurrentWave();
   const epochDuration = useWaveEpochDuration();
@@ -26,7 +26,8 @@ export default function WavePage() {
   const [claimingId, setClaimingId] = useState<number | null>(null);
   const [claimError, setClaimError] = useState("");
 
-  const isCreator = connected && isRegistered && role === "creator";
+  // Anyone registered can post tasks, so anyone can earn wave credit.
+  const isCreator = connected && isRegistered;
   const poolAmountHuman = Number(formatUnits(wave.poolAmount, MUSD_DECIMALS));
   const myShareHuman = wave.totalTasks > 0 ? (poolAmountHuman * myCurrentTasks) / wave.totalTasks : 0;
 
@@ -57,7 +58,7 @@ export default function WavePage() {
           </div>
           <h1 style={{ fontSize: 32, fontWeight: 800, color: "var(--text)", margin: "0 0 10px", letterSpacing: "-0.02em" }}>Wave Rewards</h1>
           <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, margin: 0, maxWidth: 640 }}>
-            Every self-funded task you post pays into that wave&apos;s shared pool. When the epoch ends, the pool splits proportionally across owners by tasks posted; grant-funded tasks don&apos;t count. Anyone can advance a finished wave; there&apos;s no admin switch.
+            Every self-funded task you post pays into that wave&apos;s shared pool. When the epoch ends, the pool splits proportionally across everyone by tasks posted; grant-funded tasks don&apos;t count. Anyone can advance a finished wave; there&apos;s no admin switch.
           </p>
         </div>
 
@@ -97,7 +98,7 @@ export default function WavePage() {
 
                 {!connected && (
                   <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", marginTop: 16 }}>
-                    <Link href="/register" style={{ color: "var(--primary)" }}>Register as an owner</Link> to earn a share of future waves by self-funding tasks.
+                    <Link href="/register" style={{ color: "var(--primary)" }}>Register</Link> to earn a share of future waves by self-funding tasks.
                   </p>
                 )}
               </>

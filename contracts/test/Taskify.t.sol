@@ -532,13 +532,14 @@ contract TaskifyTest is Test {
         assertEq(votesFor, 1_000_000);
     }
 
-    /// @notice Supporting the grant pool and voting on grants are no longer
-    /// tied to a specific role — registerUser only accepts Creator or
-    /// Contributor now, and a Creator can do everything a patron/voter used
-    /// to need the (now-removed) Investor role for.
+    /// @notice Supporting the grant pool and voting on grants are not tied to
+    /// a role — a Creator can deposit and vote on someone else's grant, as
+    /// long as they are on the voter whitelist and hold veBTC weight.
     function test_CreatorCanSupportPoolAndVoteOnceApproved() public {
         vm.prank(alice);
         taskify.registerUser("alice", Taskify.Role.Creator, 0, true, false);
+        vm.prank(bob);
+        taskify.registerUser("bob", Taskify.Role.Contributor, 2, true, false);
 
         musd.mint(1000e18, alice);
         vm.startPrank(alice);
@@ -551,8 +552,9 @@ contract TaskifyTest is Test {
         assertEq(tier, 2); // Gold
 
         veEscrow.mint(alice, 1, 1_000_000);
-        vm.prank(alice);
-        uint256 taskId = taskify.applyForGrant("Creator-funded grant probe", 100e18, 0, 4, 30 days);
+        // Bob (a Contributor) applies for a grant — grants are open to any role.
+        vm.prank(bob);
+        uint256 taskId = taskify.applyForGrant("Contributor grant probe", 100e18, 0, 4, 30 days);
 
         // Not yet on the whitelist.
         vm.prank(alice);
@@ -567,6 +569,139 @@ contract TaskifyTest is Test {
         taskify.voteOnGrant(taskId, true);
         (uint256 votesFor,,,,,) = taskify.grantVotes(taskId);
         assertEq(votesFor, 1_000_000);
+    }
+
+    /// @notice An approved voter with real weight still can't vote on their
+    /// own grant application.
+    function test_CannotVoteOnOwnGrant() public {
+        vm.prank(alice);
+        taskify.registerUser("alice", Taskify.Role.Creator, 0, true, false);
+        musd.mint(1000e18, alice);
+        vm.startPrank(alice);
+        musd.approve(address(taskify), 1000e18);
+        taskify.depositToPool(1000e18);
+        vm.stopPrank();
+
+        veEscrow.mint(alice, 1, 1_000_000);
+        address[] memory approved = new address[](1);
+        approved[0] = alice;
+        taskify.setApprovedVoters(approved, true);
+
+        vm.prank(alice);
+        uint256 taskId = taskify.applyForGrant("Own grant", 100e18, 0, 4, 30 days);
+
+        vm.prank(alice);
+        vm.expectRevert(Taskify.NotAuthorized.selector);
+        taskify.voteOnGrant(taskId, true);
+    }
+
+    /// @notice Role is an identity label, not a permission: a Contributor can
+    /// post a task and a Creator can apply to someone else's task.
+    function test_RoleDoesNotRestrictPostingOrApplying() public {
+        vm.prank(alice);
+        taskify.registerUser("alice", Taskify.Role.Creator, 1, true, false);
+        vm.prank(bob);
+        taskify.registerUser("bob", Taskify.Role.Contributor, 2, true, false);
+
+        // Contributor posts a dev task.
+        musd.mint(100e18, bob);
+        vm.startPrank(bob);
+        musd.approve(address(taskify), 100e18);
+        uint256 taskId = taskify.createTask("Bob's task", 100e18, address(musd), 0, 4, block.timestamp + 30 days);
+        vm.stopPrank();
+
+        // Creator applies to it, and can be assigned.
+        vm.prank(alice);
+        taskify.applyForTask(taskId);
+        vm.prank(bob);
+        taskify.assignTask(taskId, alice);
+    }
+
+    function test_CannotApplyToOwnTask() public {
+        vm.prank(alice);
+        taskify.registerUser("alice", Taskify.Role.Creator, 0, true, false);
+        musd.mint(100e18, alice);
+        vm.startPrank(alice);
+        musd.approve(address(taskify), 100e18);
+        uint256 taskId = taskify.createTask("Own task", 100e18, address(musd), 0, 4, block.timestamp + 30 days);
+        vm.expectRevert(Taskify.NotAuthorized.selector);
+        taskify.applyForTask(taskId);
+        vm.stopPrank();
+    }
+
+    function test_CreatorCanUpdateExperience() public {
+        vm.prank(alice);
+        taskify.registerUser("alice", Taskify.Role.Creator, 0, true, false);
+        vm.warp(block.timestamp + 1 days);
+        vm.prank(alice);
+        taskify.updateExperience(3);
+        (,, uint8 exp,,,,,,) = taskify.users(alice);
+        assertEq(exp, 3);
+    }
+
+    function test_SetRoleSwitchesWithOneHourCooldown() public {
+        vm.prank(alice);
+        taskify.registerUser("alice", Taskify.Role.Creator, 0, true, false);
+
+        // First change is free (no cooldown since registration).
+        vm.expectEmit(true, false, false, true);
+        emit Taskify.RoleChanged(alice, Taskify.Role.Creator, Taskify.Role.Contributor);
+        vm.prank(alice);
+        taskify.setRole(Taskify.Role.Contributor);
+        (, Taskify.Role r,,,,,,,) = taskify.users(alice);
+        assertEq(uint8(r), uint8(Taskify.Role.Contributor));
+
+        // Switching back immediately is rate-limited.
+        vm.prank(alice);
+        vm.expectRevert(Taskify.CooldownActive.selector);
+        taskify.setRole(Taskify.Role.Creator);
+
+        vm.warp(block.timestamp + 1 hours - 1);
+        vm.prank(alice);
+        vm.expectRevert(Taskify.CooldownActive.selector);
+        taskify.setRole(Taskify.Role.Creator);
+
+        vm.warp(block.timestamp + 1);
+        vm.prank(alice);
+        taskify.setRole(Taskify.Role.Creator);
+        (, r,,,,,,,) = taskify.users(alice);
+        assertEq(uint8(r), uint8(Taskify.Role.Creator));
+    }
+
+    function test_SetRoleRejectsInvalidCalls() public {
+        // Unregistered wallet.
+        vm.prank(alice);
+        vm.expectRevert(Taskify.UserNotRegistered.selector);
+        taskify.setRole(Taskify.Role.Contributor);
+
+        vm.startPrank(alice);
+        taskify.registerUser("alice", Taskify.Role.Creator, 0, true, false);
+        // Cannot unregister via None, and a no-op change is rejected.
+        vm.expectRevert(Taskify.InvalidRole.selector);
+        taskify.setRole(Taskify.Role.None);
+        vm.expectRevert(Taskify.InvalidRole.selector);
+        taskify.setRole(Taskify.Role.Creator);
+        vm.stopPrank();
+    }
+
+    /// @notice Switching role never touches tasks already in flight.
+    function test_RoleSwitchDoesNotAffectInFlightTask() public {
+        vm.prank(alice);
+        taskify.registerUser("alice", Taskify.Role.Creator, 0, true, false);
+        vm.prank(bob);
+        taskify.registerUser("bob", Taskify.Role.Contributor, 2, true, false);
+
+        musd.mint(100e18, alice);
+        vm.startPrank(alice);
+        musd.approve(address(taskify), 100e18);
+        uint256 taskId = taskify.createTask("Task", 100e18, address(musd), 0, 4, block.timestamp + 30 days);
+        taskify.setRole(Taskify.Role.Contributor);
+        vm.stopPrank();
+
+        vm.prank(bob);
+        taskify.applyForTask(taskId);
+        vm.prank(alice); // now labelled Contributor, still the task's creator
+        taskify.assignTask(taskId, bob);
     }
 
     /// @notice registerUser now only accepts Creator or Contributor — the
