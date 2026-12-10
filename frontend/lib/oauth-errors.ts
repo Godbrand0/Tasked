@@ -10,6 +10,10 @@ export function oauthErrorMessage(provider: "X" | "GitHub" | "Google", reason: s
       return `${provider} didn't return an authorization. If you cancelled, just retry — otherwise the ${provider} app's callback URL probably doesn't match this site.`;
     case "state_mismatch":
       return `${provider} security check failed. Retry; if it keeps happening, clear this site's cookies and try again.`;
+    case "no_wallet":
+      return `Connect your wallet first, then link ${provider}.`;
+    case "no_email":
+      return `${provider} didn't share an email address. Please try a different account.`;
     case "token_exchange":
       return `${provider} rejected the sign-in — the ${provider} app's client secret or callback URL is likely wrong.`;
     case "profile_fetch":

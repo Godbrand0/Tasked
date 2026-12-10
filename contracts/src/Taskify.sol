@@ -364,12 +364,16 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
 
     // ----- User Registration Module -----
 
+    /// @dev The last two arguments are ignored and kept only so the ABI (and
+    /// every client built against it) stays unchanged. They used to be stored
+    /// as-is, which let any wallet calling the contract directly mark itself
+    /// GitHub/X "verified"; verification is proven off-chain through OAuth.
     function registerUser(
         string calldata username,
         Role role,
         uint8 experienceLevel,
-        bool githubVerified,
-        bool xVerified
+        bool, /* githubVerified: ignored */
+        bool /* xVerified: ignored */
     ) external {
         if (users[msg.sender].role != Role.None) revert UserAlreadyRegistered();
         if (role != Role.Creator && role != Role.Contributor) revert InvalidRole();
@@ -381,10 +385,10 @@ contract Taskify is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
             experienceLevel: role == Role.Contributor ? experienceLevel : 0,
             tasksCompleted: 0,
             totalEarned: 0,
-            githubVerified: githubVerified,
+            githubVerified: false,
             registeredAt: block.timestamp,
             lastExperienceUpdate: block.timestamp,
-            xVerified: xVerified
+            xVerified: false
         });
 
         // Every registered wallet, regardless of role, can support the grant

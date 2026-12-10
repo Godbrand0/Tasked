@@ -50,9 +50,8 @@ export default function ProfilePage({ params }: { params: Promise<{ address: str
 
   const tier = TIERS[user.experienceLevel] ?? TIERS[0];
   const displayName = user.username || formatAddress(address);
-  // GitHub can be linked entirely off-chain post-registration (see
-  // lib/wallet-context.tsx) — "verified" here has to check both sources.
-  const githubVerified = user.githubVerified || Boolean(githubHandleOffchain);
+  // Only an OAuth-proven handle counts: the on-chain flag is self-set.
+  const githubVerified = Boolean(githubHandleOffchain);
 
   if (userLoading) {
     return (

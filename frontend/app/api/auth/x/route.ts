@@ -1,5 +1,7 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { oauthRedirectUri } from "@/lib/oauth";
+import { beginOAuth, setStartCookies } from "@/lib/oauth-flow";
 import crypto from "crypto";
 
 // X (Twitter) API v2 OAuth 2.0 with PKCE — same pattern as
@@ -13,20 +15,22 @@ function base64url(input: Buffer) {
   return input.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export function GET(req: NextRequest) {
+export async function GET(req: NextRequest) {
+  const limited = await rateLimit(req, "oauth-start", 20, 600);
+  if (limited) return limited;
   const clientId = process.env.X_CLIENT_ID;
   if (!clientId) {
     return new Response("X_CLIENT_ID is not set", { status: 500 });
   }
 
-  // Accepts any same-origin relative path so the callback can return the
-  // user to wherever they started (register, settings, or a specific task).
-  const requested = req.nextUrl.searchParams.get("return_to") ?? "";
-  const returnTo = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/register";
+  // return_to: any same-origin path; address: the wallet the link proof is
+  // bound to. See lib/oauth-flow.ts.
+  const start = beginOAuth(req, "x", "/register");
+  if ("error" in start) return start.error;
+  const state = start.state;
 
   const verifier = base64url(crypto.randomBytes(32));
   const challenge = base64url(crypto.createHash("sha256").update(verifier).digest());
-  const state = base64url(crypto.randomBytes(16));
 
   const params = new URLSearchParams({
     response_type: "code",
@@ -42,8 +46,7 @@ export function GET(req: NextRequest) {
 
   const cookieOpts = { httpOnly: true, secure: true, sameSite: "lax" as const, maxAge: 600, path: "/" };
   res.cookies.set("x_oauth_verifier", verifier, cookieOpts);
-  res.cookies.set("x_oauth_state", state, cookieOpts);
-  res.cookies.set("x_oauth_return_to", returnTo, cookieOpts);
+  setStartCookies(res, "x", start);
 
   return res;
 }

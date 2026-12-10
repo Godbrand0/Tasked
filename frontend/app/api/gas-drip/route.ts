@@ -1,3 +1,4 @@
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { createPublicClient, createWalletClient, defineChain, getAddress, http, isAddress } from "viem";
@@ -50,6 +51,8 @@ const mezoChain = defineChain({
 });
 
 export async function POST(req: NextRequest) {
+  const limited = await rateLimit(req, "gas-drip", 10, 3600);
+  if (limited) return limited;
   // Feature is entirely off unless every piece is configured.
   if (
     !supabaseAdmin ||
@@ -79,7 +82,7 @@ export async function POST(req: NextRequest) {
   //    No wallet-control signature: it never protected against farming (a
   //    farmer owns all their fake wallets), only against the non-threat of
   //    funding a stranger's fresh address. Dropping it keeps the flow silent.
-  const sub = verifyGasGrant(gasGrant);
+  const sub = verifyGasGrant(gasGrant, addressLc);
   if (!sub) {
     return NextResponse.json({ error: "Your sign-in check expired. Refresh the page and press Register again." }, { status: 401 });
   }
@@ -138,7 +141,7 @@ export async function POST(req: NextRequest) {
   // 4b. Email-verified grants are cheaper to farm than Google ones, so they
   //     also get a per-network limit (needs GAS_DRIP_SECRET for the IP hash).
   const ipHash = IP_SALT
-    ? crypto.createHmac("sha256", IP_SALT).update((req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ?? "").digest("hex")
+    ? crypto.createHmac("sha256", IP_SALT).update(clientIp(req)).digest("hex")
     : null;
   if (sub.startsWith("email:") && ipHash && EMAIL_DRIPS_PER_IP_DAILY > 0) {
     const { count: fromIp } = await sb
@@ -172,6 +175,32 @@ export async function POST(req: NextRequest) {
       .eq("google_sub", sub)
       .is("tx_hash", null);
   };
+
+  // 5b. The cap checks above count, then insert, so simultaneous requests
+  //     could each see room and all go through. Re-count now that this
+  //     request's row is in: if the cap (or the per-network email limit) is
+  //     exceeded, give the slot back. Under a race this can refuse a request
+  //     that would have fit, but it can never send more than the cap.
+  const { count: afterInsert } = await sb
+    .from("gas_drips")
+    .select("id", { count: "exact", head: true })
+    .gte("created_at", since);
+  if ((afterInsert ?? 0) > DAILY_CAP) {
+    await releaseReservation();
+    return NextResponse.json({ error: "Daily gas-sponsorship limit reached — try again tomorrow, or fund your wallet manually." }, { status: 429 });
+  }
+  if (sub.startsWith("email:") && ipHash && EMAIL_DRIPS_PER_IP_DAILY > 0) {
+    const { count: fromIpAfter } = await sb
+      .from("gas_drips")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .like("google_sub", "email:%")
+      .gte("created_at", since);
+    if ((fromIpAfter ?? 0) > EMAIL_DRIPS_PER_IP_DAILY) {
+      await releaseReservation();
+      return NextResponse.json({ error: "Too many free top-ups from this network today. Try again tomorrow, or add a little BTC to your wallet yourself." }, { status: 429 });
+    }
+  }
 
   // 6. Sponsor wallet must have enough left (fail closed). privateKeyToAccount
   //    throws synchronously on a malformed key (wrong length, missing 0x, a

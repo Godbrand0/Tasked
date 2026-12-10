@@ -576,4 +576,14 @@ contract TaskifyTest is Test {
         vm.expectRevert(Taskify.InvalidRole.selector);
         taskify.registerUser("alice", Taskify.Role.None, 0, false, false);
     }
+
+    /// @notice Verification flags passed to registerUser are ignored: a wallet
+    /// calling the contract directly can no longer mark itself verified.
+    function test_RegisterUserIgnoresSelfReportedVerification() public {
+        vm.prank(alice);
+        taskify.registerUser("alice", Taskify.Role.Contributor, 1, true, true);
+        (,,,,, bool githubVerified,,, bool xVerified) = taskify.users(alice);
+        assertFalse(githubVerified);
+        assertFalse(xVerified);
+    }
 }

@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicTasks, type PublicTask } from "@/lib/public-tasks";
 import { STATUS_NAME } from "@/lib/taskify";
@@ -32,6 +33,13 @@ function nonNegativeInt(value: string): number | null {
 }
 
 export async function GET(req: NextRequest) {
+  // Responses are CDN-cached for 60s, so this mostly guards cache-busting
+  // query strings. 60/min per IP leaves a 1-2 minute poller lots of headroom.
+  const limited = await rateLimit(req, "public-tasks", 60, 60);
+  if (limited) {
+    limited.headers.set("Access-Control-Allow-Origin", "*");
+    return limited;
+  }
   const q = req.nextUrl.searchParams;
 
   // status
