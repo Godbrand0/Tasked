@@ -255,6 +255,18 @@ export function IconAlertTriangle({ size = 18 }: IconProps) {
   );
 }
 
+export function IconHourglass({ size = 18 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 2h12" />
+      <path d="M6 22h12" />
+      <path d="M7 2v3.5a5 5 0 0 0 2.2 4.15L12 11.5l2.8-1.85A5 5 0 0 0 17 5.5V2" />
+      <path d="M7 22v-3.5a5 5 0 0 1 2.2-4.15L12 12.5l2.8 1.85A5 5 0 0 1 17 18.5V22" />
+      <path d="M9.5 19.5h5L12 17.5z" fill="currentColor" fillOpacity="0.35" />
+    </svg>
+  );
+}
+
 export function IconBriefcase({ size = 18 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
