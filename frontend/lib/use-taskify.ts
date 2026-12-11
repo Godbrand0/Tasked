@@ -706,6 +706,28 @@ export function useCurrentWave() {
 
 // On-chain epoch length (seconds) — read live rather than hardcoding "~30
 // days" in the UI, since the contract is the source of truth for it.
+/** When the wallet last switched role (unix seconds, 0 = never) and the cooldown between switches. */
+export function useRoleChangeCooldown(address: string | undefined) {
+  const { data: last, refetch } = useReadContract({
+    address: TASKIFY_ADDRESS,
+    abi: TASKIFY_ABI,
+    functionName: "lastRoleChangeAt",
+    args: address ? [address as `0x${string}`] : undefined,
+    query: { enabled: Boolean(address && TASKIFY_ADDRESS) },
+  });
+  const { data: cooldown } = useReadContract({
+    address: TASKIFY_ADDRESS,
+    abi: TASKIFY_ABI,
+    functionName: "ROLE_CHANGE_COOLDOWN",
+    query: { enabled: Boolean(TASKIFY_ADDRESS), staleTime: Infinity },
+  });
+  return {
+    lastRoleChangeAt: last ? Number(last as bigint) : 0,
+    cooldownSeconds: cooldown ? Number(cooldown as bigint) : 3600,
+    refetch,
+  };
+}
+
 export function useWaveEpochDuration() {
   const { data } = useReadContract({
     address: TASKIFY_ADDRESS,

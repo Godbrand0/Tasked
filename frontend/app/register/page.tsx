@@ -18,9 +18,9 @@ type Step = "wallet" | "identity" | "role" | "confirm";
 
 const ROLE_OPTIONS: { id: UserRole; icon: React.ComponentType<{ size?: number }>; title: string; subtitle: string; desc: string; color: string; bg: string }[] = [
   { id: "creator",     icon: IconBriefcase, title: "Owner",       subtitle: "Fund the work",        color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)",
-    desc: "Post tasks, lock MUSD in escrow, set experience requirements, and choose from matched applicants." },
+    desc: "Post tasks, lock MUSD in escrow, set experience requirements, and choose from matched applicants. You can still apply to other people's tasks." },
   { id: "contributor", icon: IconZap, title: "Contributor", subtitle: "Get paid to build",    color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)",
-    desc: "Browse experience-matched bounties, apply, complete work, and build your permanent track record." },
+    desc: "Browse experience-matched bounties, apply, complete work, and build your permanent track record. You can still post your own tasks." },
 ];
 
 function StepDot({ label, active, done }: { label: string; active: boolean; done: boolean }) {
@@ -280,10 +280,10 @@ function RegisterPageInner() {
 
       <div style={{ textAlign: "center", marginBottom: 36 }}>
         <h1 style={{ fontSize: 28, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>
-          {step === "wallet" ? "Sign in or sign up" : step === "identity" ? "Set up your profile" : step === "role" ? "Choose your role" : "Confirm & register"}
+          {step === "wallet" ? "Sign in or sign up" : step === "identity" ? "Set up your profile" : step === "role" ? "Choose your starting role" : "Confirm & register"}
         </h1>
         <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", margin: 0 }}>
-          {step === "wallet" ? "Use email, Google, or a wallet you already have. You get a Mezo address that identifies you on Taskify." : step === "identity" ? "This information verifies your identity and isn't shared publicly." : step === "role" ? "Your role shapes your Taskify experience." : ""}
+          {step === "wallet" ? "Use email, Google, or a wallet you already have. You get a Mezo address that identifies you on Taskify." : step === "identity" ? "This information verifies your identity and isn't shared publicly." : step === "role" ? "Pick how you'll mostly use Taskify. You can change it any time in Settings, and it never limits what you can do." : ""}
         </p>
       </div>
 
@@ -424,12 +424,15 @@ function RegisterPageInner() {
             </button>
           ))}
 
-          {/* Experience tier — contributor only */}
-          {role === "contributor" && (
+          {/* Experience tier — asked for everyone, since anyone can apply to tasks */}
+          {role && (
             <div>
               <label style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: 8 }}>
                 Experience Level <span style={{ color: "var(--danger)" }}>*</span>
               </label>
+              <p style={{ fontSize: 12, color: "var(--text-dim)", margin: "0 0 10px", lineHeight: 1.6 }}>
+                Decides which Development tasks you can apply to. You can update it later in Settings.
+              </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {TIERS.map(tier => (
                   <button key={tier.id} onClick={() => setExperienceLevel(tier.id)} className="btn-motion"
@@ -451,10 +454,10 @@ function RegisterPageInner() {
           <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
             <button onClick={() => setStep("identity")} className="btn-motion" style={{ flex: 1, background: "transparent", border: "1px solid var(--border)", color: "var(--text-muted)", fontWeight: 600, fontSize: 15, padding: "13px", borderRadius: 12, cursor: "pointer" }}>← Back</button>
             <button
-              disabled={!role || (role === "contributor" && experienceLevel < 0)}
+              disabled={!role || experienceLevel < 0}
               onClick={() => setStep("confirm")}
               className="btn-motion"
-              style={{ flex: 2, background: (role && (role !== "contributor" || experienceLevel >= 0)) ? "var(--primary)" : "var(--border)", color: (role && (role !== "contributor" || experienceLevel >= 0)) ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 15, padding: "13px", borderRadius: 12, border: "none", cursor: (role && (role !== "contributor" || experienceLevel >= 0)) ? "pointer" : "not-allowed" }}>
+              style={{ flex: 2, background: (role && experienceLevel >= 0) ? "var(--primary)" : "var(--border)", color: (role && experienceLevel >= 0) ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 15, padding: "13px", borderRadius: 12, border: "none", cursor: (role && experienceLevel >= 0) ? "pointer" : "not-allowed" }}>
               Review →
             </button>
           </div>
@@ -469,7 +472,7 @@ function RegisterPageInner() {
             {[
               { label: "Email", value: googleEmail },
               { label: "Role", value: selectedRole.title },
-              ...(role === "contributor" ? [{ label: "Experience", value: `${TIERS[experienceLevel].label} (Tier ${experienceLevel})` }] : []),
+              { label: "Experience", value: `${TIERS[experienceLevel].label} (Tier ${experienceLevel})` },
             ].map(({ label, value }) => (
               <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: "1px solid var(--border)" }}>
                 <span style={{ fontSize: 14, color: "var(--text-dim)" }}>{label}</span>

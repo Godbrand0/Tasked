@@ -78,8 +78,8 @@ export default function Navbar() {
               {label}
             </Link>
           ))}
-          {/* Post Task only visible to creators */}
-          {isRegistered && role === "creator" && (
+          {/* Post Task: any registered wallet can post, regardless of role */}
+          {isRegistered && (
             <Link href="/create" className="nav-link"
               style={{ color: pathname === "/create" ? "var(--primary)" : "var(--text-muted)", fontSize: 14, fontWeight: pathname === "/create" ? 600 : 500, textDecoration: "none", transition: "color 0.15s" }}>
               Post Task
@@ -239,7 +239,7 @@ export default function Navbar() {
               {label}
             </Link>
           ))}
-          {isRegistered && role === "creator" && (
+          {isRegistered && (
             <Link href="/create"
               style={{ padding: "10px 12px", borderRadius: "var(--radius-sm)", color: pathname === "/create" ? "var(--primary)" : "var(--text-muted)", background: pathname === "/create" ? "var(--surface)" : "transparent", fontSize: 15, fontWeight: pathname === "/create" ? 600 : 500, textDecoration: "none" }}>
               Post Task

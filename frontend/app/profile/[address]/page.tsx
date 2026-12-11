@@ -11,7 +11,7 @@ import SocialLinksCard from "@/components/ui/SocialLinksCard";
 import Address from "@/components/ui/Address";
 import { formatAddress } from "@/lib/wallet-context";
 import { IconUser } from "@/components/icons";
-import { formatMUSD, formatEarnedBreakdown, earnedByToken, payoutAmount, TIERS } from "@/lib/constants";
+import { formatMUSD, formatEarnedBreakdown, earnedByToken, payoutAmount, TIERS, ROLE_LABELS } from "@/lib/constants";
 import { useCommunityWins } from "@/lib/use-community-wins";
 import { useAllTasks, useTaskifyUser, mapOnChainTask } from "@/lib/use-taskify";
 import { useCreatorStanding } from "@/lib/use-moderation";
@@ -95,8 +95,9 @@ export default function ProfilePage({ params }: { params: Promise<{ address: str
             <div style={{ flex: 1 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
                 <h1 style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", margin: 0 }}>{user.username || <Address value={address} />}</h1>
+                <Badge color={user.role === 1 ? "orange" : "purple"}>{user.role === 1 ? ROLE_LABELS.creator : ROLE_LABELS.contributor}</Badge>
                 {githubVerified && <Badge color="green">✓ GitHub Verified</Badge>}
-                {user.role === 2 && <TierBadge tier={user.experienceLevel} />}
+                <TierBadge tier={user.experienceLevel} />
                 {standing && (
                   <span title={standing === "blocked" ? "Taskify has blocked this creator from posting tasks" : "Taskify has received reports that this creator didn't pay as promised"}>
                     <Badge color="red">{standing === "blocked" ? "Blocked creator" : "Reported for non-payment"}</Badge>
@@ -170,7 +171,7 @@ export default function ProfilePage({ params }: { params: Promise<{ address: str
             <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>Public Profile</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {user.role === 2 && (
+                {(
                   <>
                     <div>
                       <div style={{ fontSize: 11, color: "var(--text-dim)", marginBottom: 4 }}>Experience Tier</div>

@@ -189,7 +189,8 @@ async function handleLog(log: Log & { eventName?: string; args?: Record<string, 
       await syncUser(args.user as string);
       break;
     }
-    case "ExperienceUpdated": {
+    case "ExperienceUpdated":
+    case "RoleChanged": {
       await syncUser(args.user as string);
       break;
     }
