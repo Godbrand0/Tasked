@@ -519,7 +519,7 @@ Without `PRIVY_APP_SECRET` the login still works but the server-side "this Gmail
 
 | Contract | Address |
 |---|---|
-| Taskify | [`0x02548E2071b2Fc6Cc2f34E7a8eFD88e0Fd792A8D`](https://explorer.mezo.org/address/0x02548E2071b2Fc6Cc2f34E7a8eFD88e0Fd792A8D) — UUPS-upgradeable, proxy address (implementation: `0x5999e34b74baeF936d039A130D43400258e4D1b9`) |
+| Taskify | [`0x02548E2071b2Fc6Cc2f34E7a8eFD88e0Fd792A8D`](https://explorer.mezo.org/address/0x02548E2071b2Fc6Cc2f34E7a8eFD88e0Fd792A8D) — UUPS-upgradeable, proxy address (implementation: `0x194F23ee72876937EcDb55d02e29FdD0443a5f96`) |
 | Owner multisig | [`0xcfeC02DfC63FcA293b5F9c2856bb1370965D2a31`](https://explorer.mezo.org/address/0xcfeC02DfC63FcA293b5F9c2856bb1370965D2a31) — 2-of-3 Safe; holds both `CONTRACT_OWNER` and `treasuryAddress`, see [Governance & Ownership](#governance--ownership) |
 | MUSD (official) | `0xdD468A1DDc392dcdbEf6db6e34E89AA338F9F186` |
 | MEZO (official) | `0x7B7c000000000000000000000000000000000001` |
