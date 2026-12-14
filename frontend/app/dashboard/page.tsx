@@ -62,7 +62,7 @@ export default function DashboardPage() {
     posted: [
       { label: "Tasks Posted", value: String(postedTasks.length),         color: "var(--primary)", figure: true },
       { label: "Active",       value: String(activePosted.length),        color: "var(--blue)",    figure: true },
-      { label: "Escrowed",     value: formatEarnedBreakdown(escrowedTasks), color: "var(--success)", figure: true },
+      { label: "Rewards held",     value: formatEarnedBreakdown(escrowedTasks), color: "var(--success)", figure: true },
     ],
     working: [
       { label: "Tasks Done",   value: String(tasksCompleted),             color: "var(--success)", figure: true },

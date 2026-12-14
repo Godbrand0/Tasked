@@ -38,7 +38,7 @@ function bigintEnv(name: string): bigint | null {
 }
 const AMOUNT_WEI = bigintEnv("GAS_DRIP_AMOUNT_WEI");
 const MIN_SIGNER_BALANCE_WEI = bigintEnv("GAS_DRIP_MIN_SIGNER_BALANCE_WEI") ?? BigInt(0);
-const ALREADY_DRIPPED = "This Google account or email already got its free gas top-up, on another wallet. Sign in with that wallet instead, or add a little BTC to this one yourself.";
+const ALREADY_DRIPPED = "This Google account or email already got its free starter top-up on another account. Sign in with that wallet instead, or add a little BTC to this one yourself.";
 const DAILY_CAP = Number(process.env.GAS_DRIP_DAILY_CAP ?? "0");
 // Max email-verified drips per network (hashed IP) per 24h. 0 turns the limit off.
 const EMAIL_DRIPS_PER_IP_DAILY = Number(process.env.GAS_DRIP_EMAIL_PER_IP_DAILY ?? "3");

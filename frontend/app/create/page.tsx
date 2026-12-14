@@ -160,7 +160,7 @@ export default function CreatePage() {
     setSubmitError("");
     try {
       const token = tokenAddress(currency);
-      if (!token || !TASKIFY_ADDRESS) throw new Error("Contract not configured");
+      if (!token || !TASKIFY_ADDRESS) throw new Error("Posting isn't available right now.");
       const deadlineTs = deadline ? Math.floor(new Date(deadline).getTime() / 1000) : 0;
 
       let taskId: number | undefined;
@@ -262,7 +262,7 @@ export default function CreatePage() {
 
       setSubmitted(true);
     } catch (err) {
-      setSubmitError(formatContractError(err, "Transaction failed. Please try again."));
+      setSubmitError(formatContractError(err, "Couldn't post your task. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -296,14 +296,14 @@ export default function CreatePage() {
             {taskKind === "community" ? <IconMegaphone size={52} /> : fundingType === "self" ? <IconLock size={52} /> : <IconBallot size={52} />}
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", marginBottom: 12 }}>
-            {heldForReview ? "Task posted, pending review" : taskKind === "community" ? "Community task is live!" : fundingType === "self" ? "Task posted & escrow locked!" : "Grant application submitted!"}
+            {heldForReview ? "Task posted, pending review" : taskKind === "community" ? "Community task is live!" : fundingType === "self" ? "Your task is live!" : "Grant request submitted!"}
           </h1>
           <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, marginBottom: 32 }}>
             {taskKind === "community"
-              ? `${numAmount.toLocaleString()} ${currency} is locked in escrow, open for anyone to join. Pick up to ${maxWinners} winners from the submissions whenever you're ready.`
+              ? `Your ${numAmount.toLocaleString()} ${currency} reward is set aside and the task is open for anyone to join. Pick up to ${maxWinners} winners whenever you're ready.`
               : fundingType === "self"
-              ? `${numAmount.toLocaleString()} ${currency} is now locked in escrow. Your task is live in the bounty board.`
-              : "Your grant application enters a 3-day community voting period. Voting weight comes from patrons' veBTC position on Mezo Earn."}
+              ? `Your ${numAmount.toLocaleString()} ${currency} reward is set aside and your task is live on the bounty board.`
+              : "Your grant request is now open for a 3-day community vote. You'll be notified when it's decided."}
           </p>
           {heldForReview && (
             <div role="status" style={{ background: "color-mix(in srgb, var(--warning) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--warning) 30%, transparent)", borderRadius: 10, padding: "12px 16px", marginBottom: 24, fontSize: 13, color: "var(--text-muted)", textAlign: "left", lineHeight: 1.6 }}>
@@ -348,7 +348,7 @@ export default function CreatePage() {
             <Link href="/creator" style={{ color: "var(--text-dim)", textDecoration: "none" }}>My Dashboard</Link> → Post Task
           </div>
           <h1 style={{ fontSize: 32, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>Post a Task</h1>
-          <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", margin: 0 }}>Lock funds in escrow and match the right contributors automatically.</p>
+          <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", margin: 0 }}>Set a reward, and pay only when the work is done.</p>
         </div>
 
         {/* Task kind toggle */}
@@ -363,7 +363,7 @@ export default function CreatePage() {
         <div style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.6, marginBottom: 28 }}>
           {taskKind === "development"
             ? "One contributor applies, you assign them, they get paid on approval."
-            : "Anyone can join with proof of participation; you pick up to N winners and the payout splits evenly between them."}
+            : "Anyone can join by sharing a link to what they did. You pick the winners and the reward splits evenly between them."}
         </div>
 
         {/* Funding type toggle — grant-funded only supported for Development tasks */}
@@ -380,7 +380,7 @@ export default function CreatePage() {
 
             {fundingType === "grant" && (
               <div style={{ background: "color-mix(in srgb, var(--secondary) 5%, transparent)", border: "1px solid color-mix(in srgb, var(--secondary) 19%, transparent)", borderRadius: 12, padding: "14px 16px", marginBottom: 28, fontSize: 13, color: "var(--secondary-light)", lineHeight: 1.7 }}>
-                Grant tasks enter a <strong>3-day community voting period</strong>. Voting weight comes from patrons&apos; veBTC position on Mezo Earn, currently limited to an approved pilot group of veBTC holders. If approved, MUSD from the patron pool funds the escrow automatically.
+                Grant requests go to a <strong>3-day community vote</strong>. If it passes, the community grant pool pays the reward and your task opens automatically.
               </div>
             )}
           </>
@@ -441,9 +441,9 @@ export default function CreatePage() {
 
           {/* Grant justification */}
           {fundingType === "grant" && (
-            <Field label="Why should this be grant-funded?" required hint="Explain the public good, ecosystem value, and why this can't be self-funded. Patrons use this to vote.">
+            <Field label="Why should this be grant-funded?" required hint="Explain who benefits and why the community should fund it. Voters read this before deciding.">
               <textarea value={grantJustification} onChange={e => setGrantJustification(e.target.value)}
-                placeholder="e.g. This open-source indexer would eliminate the need for every Mezo dApp to run its own node, saving the ecosystem $500–$2k/month per team..." rows={5}
+                placeholder="e.g. This open-source tool would save every team in the community from building the same thing themselves..." rows={5}
                 style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit", lineHeight: 1.7 }}
                 onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--secondary-light) 31%, transparent)")}
                 onBlur={e => (e.target.style.borderColor = "var(--border)")} />
@@ -567,7 +567,7 @@ export default function CreatePage() {
               at 3 days on-chain; this is separate — how long the creator
               gets to actually deliver *if* the grant is approved. */}
           {fundingType === "grant" && (
-            <Field label="Time to Complete (if approved)" required hint="Starts counting from approval, not from today: the 3-day patron vote happens first">
+            <Field label="Time to Complete (if approved)" required hint="Starts counting once the grant is approved, not from today: the 3-day vote happens first">
               <select value={workDurationDays} onChange={e => setWorkDurationDays(Number(e.target.value))}
                 style={{ ...inputStyle, cursor: "pointer" }}
                 onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--secondary-light) 31%, transparent)")}
@@ -629,10 +629,10 @@ export default function CreatePage() {
           {/* Submit info */}
           <div style={{ background: "color-mix(in srgb, var(--primary) 4%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 13%, transparent)", borderRadius: 12, padding: "14px 16px", fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6 }}>
             {taskKind === "community"
-              ? <>Your wallet will be prompted to transfer <strong style={{ color: "var(--primary)" }}>{numAmount || "..."} {currency}</strong> into escrow via <code style={{ color: "var(--primary)", fontSize: 11 }}>createCommunityTask</code>. Anyone can join with a proof link; you'll pick up to {maxWinners} winners later via <code style={{ color: "var(--primary)", fontSize: 11 }}>selectWinners</code>, which pays everyone in one transaction.</>
+              ? <>You&apos;ll confirm a payment of <strong style={{ color: "var(--primary)" }}>{numAmount || "..."} {currency}</strong>. It&apos;s held safely until you pick up to {maxWinners} winners, then paid to them.</>
               : fundingType === "self"
-              ? <>Your wallet will be prompted to transfer <strong style={{ color: "var(--primary)" }}>{numAmount || "..."} {currency}</strong> into escrow via <code style={{ color: "var(--primary)", fontSize: 11 }}>createTask</code>. A post-condition asserts the exact amount leaving your account.</>
-              : <>Clicking <strong style={{ color: "var(--text)" }}>Submit Grant Application</strong> calls <code style={{ color: "var(--primary)", fontSize: 11 }}>applyForGrant</code>. No {currency} leaves your wallet; community patrons vote on whether to fund from the grant pool.</>}
+              ? <>You&apos;ll confirm a payment of <strong style={{ color: "var(--primary)" }}>{numAmount || "..."} {currency}</strong>. It&apos;s held safely until you approve the work, then paid to your contributor.</>
+              : <>Nothing is charged to you. The community votes on whether the grant pool pays for this task.</>}
           </div>
 
           {submitError && (
@@ -643,7 +643,7 @@ export default function CreatePage() {
 
           <button disabled={!valid || submitting} onClick={handleSubmit} className="btn-motion"
             style={{ background: valid ? "var(--primary)" : "var(--border)", color: valid ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 16, padding: "16px", borderRadius: 12, border: "none", cursor: valid ? "pointer" : "not-allowed", transition: "all 0.15s", opacity: submitting ? 0.7 : 1 }}>
-            {submitting ? "Submitting…" : taskKind === "community" ? `Lock ${numAmount || "..."} ${currency} & Open to Community →` : fundingType === "self" ? `Lock ${numAmount || "..."} ${currency} & Post Task →` : "Submit Grant Application →"}
+            {submitting ? "Submitting…" : taskKind === "community" ? `Post with ${numAmount || "..."} ${currency} reward →` : fundingType === "self" ? `Post with ${numAmount || "..."} ${currency} reward →` : "Submit grant request →"}
           </button>
         </div>
       </div>

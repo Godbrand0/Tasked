@@ -69,7 +69,7 @@ function WalletPageInner() {
 
         {!connected || !address ? (
           <div style={card}>
-            <EmptyState size="lg" icon={IconSend} title="Sign in to see your wallet" description="Sign in to see your balances and send tokens."
+            <EmptyState size="lg" icon={IconSend} title="Sign in to see your wallet" description="Sign in to see your balances and send funds."
               action={<Button variant="primary" size="sm" onClick={connect}>Sign in</Button>} />
           </div>
         ) : (
@@ -82,7 +82,7 @@ function WalletPageInner() {
                 {[
                   { sym: "MUSD", amt: formatTokenAmount(musdRawBalance), color: "var(--success)" },
                   { sym: "MEZO", amt: formatTokenAmount(mezoRawBalance), color: "var(--primary)" },
-                  { sym: "BTC (gas)", amt: formatTokenAmount(nativeBalance, 8), color: "var(--text-muted)" },
+                  { sym: "BTC (for fees)", amt: formatTokenAmount(nativeBalance, 8), color: "var(--text-muted)" },
                 ].map((b) => (
                   <div key={b.sym} style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "12px 14px", minWidth: 0 }}>
                     <div className="figure" style={{ fontSize: 18, fontWeight: 800, color: b.color, overflowWrap: "anywhere" }}>{b.amt}</div>
@@ -184,7 +184,7 @@ function SendTab({ address }: { address: string }) {
     setError("");
     try {
       const receipt = await send("transfer", [recipient.address, parsed.value], { address: tokenAddr, abi: ERC20_ABI });
-      if (receipt.status !== "success") throw new Error("The transfer was reverted on-chain.");
+      if (receipt.status !== "success") throw new Error("The transfer didn't go through. Nothing was sent.");
       setTxHash(receipt.transactionHash);
       setStep("done");
       void refetchTokenBalances();
@@ -209,7 +209,7 @@ function SendTab({ address }: { address: string }) {
       <div style={card}>
         <h2 style={{ fontSize: 18, fontWeight: 800, color: "var(--text)", margin: "0 0 8px" }}>Submitted, confirmation delayed</h2>
         <p style={{ fontSize: 14, color: "var(--text-muted)", margin: "0 0 12px", lineHeight: 1.6 }}>
-          Your transfer was sent to the network but we couldn't confirm it in time. It has probably gone through. Check the explorer before trying again so you don't send it twice.
+          Your transfer was sent to the network but we couldn't confirm it in time. It has probably gone through. Check your transfer history before trying again so you don't send it twice.
         </p>
         <p style={{ fontSize: 12, color: "var(--text-dim)", margin: "0 0 16px", overflowWrap: "anywhere" }}>{unconfirmed}</p>
         <Button variant="outline" size="sm" onClick={reset}>Done</Button>
@@ -229,7 +229,7 @@ function SendTab({ address }: { address: string }) {
         <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
           <a href={`${MEZO_EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noreferrer" className="btn-motion"
             style={{ fontSize: 13, fontWeight: 700, color: "var(--primary)", textDecoration: "none", border: "1px solid var(--border-strong)", borderRadius: 8, padding: "9px 16px" }}>
-            View on explorer ↗
+            View receipt ↗
           </a>
           <Button variant="primary" size="sm" onClick={reset}>Send another</Button>
         </div>
@@ -259,10 +259,10 @@ function SendTab({ address }: { address: string }) {
           {isContract && (
             <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "var(--text-muted)", background: "color-mix(in srgb, var(--gold) 10%, transparent)", border: "1px solid color-mix(in srgb, var(--gold) 30%, transparent)", borderRadius: 10, padding: 12, cursor: "pointer" }}>
               <input type="checkbox" checked={ackContract} onChange={(e) => setAckContract(e.target.checked)} style={{ marginTop: 3 }} />
-              <span><strong>This address is a smart contract</strong>, not a regular wallet. Some contracts can't return tokens sent to them. Only continue if you're sure it accepts them (e.g. an exchange deposit address or a Safe).</span>
+              <span><strong>This address isn&apos;t a regular wallet.</strong> Some contracts can't return tokens sent to them. Only continue if you're sure it accepts them (e.g. an exchange deposit address or a Safe).</span>
             </label>
           )}
-          <p style={{ fontSize: 12, color: "var(--text-dim)", margin: 0, lineHeight: 1.6 }}>Transfers are final. Taskify can't reverse or recover a transaction.</p>
+          <p style={{ fontSize: 12, color: "var(--text-dim)", margin: 0, lineHeight: 1.6 }}>Transfers are final. Taskify can't reverse or recover them.</p>
           {error && <ErrorBox>{error}</ErrorBox>}
           <div style={{ display: "flex", gap: 10 }}>
             <button disabled={sending} onClick={() => { setError(""); setStep("form"); }} className="btn-motion"
@@ -313,7 +313,7 @@ function SendTab({ address }: { address: string }) {
             placeholder="0.0" inputMode="decimal" autoComplete="off" style={input} />
           {touched.amount && !parsed.ok && <FieldError>{parsed.error}</FieldError>}
         </div>
-        {error && <ErrorBox>{error}{" "}{nativeBalance === BigInt(0) && <Link href="/faq" style={{ color: "var(--primary)" }}>How to get BTC on Mezo →</Link>}</ErrorBox>}
+        {error && <ErrorBox>{error}{" "}{nativeBalance === BigInt(0) && <Link href="/faq" style={{ color: "var(--primary)" }}>How to add BTC →</Link>}</ErrorBox>}
         <button disabled={busy || (touched.to && touched.amount && !formValid)} onClick={review} className="btn-motion"
           style={{ background: "var(--primary)", color: "var(--on-primary)", border: "none", fontWeight: 700, fontSize: 15, padding: 14, borderRadius: 10, cursor: busy ? "wait" : "pointer", display: "flex", justifyContent: "center", alignItems: "center", gap: 8,
             opacity: busy || (touched.to && touched.amount && !formValid) ? 0.6 : 1 }}>

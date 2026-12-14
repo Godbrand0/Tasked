@@ -2,13 +2,12 @@
 
 import { useWallet, formatBalance, formatAddress } from "@/lib/wallet-context";
 import Address from "@/components/ui/Address";
-import { GOVERNANCE, MEZO_EXPLORER_URL, SECURITY_REVIEWS } from "@/lib/constants";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
-import { IconLock, IconShield, IconCode, IconGithub, IconArrow, IconCheck, IconCoins, IconUsers, IconVote, IconBitcoin, IconLink, IconGraduationCap, IconTarget, IconZap } from "@/components/icons";
+import { IconLock, IconShield, IconCode, IconGithub, IconArrow, IconCheck, IconCoins, IconUsers, IconVote, IconLink, IconGraduationCap, IconTarget, IconZap } from "@/components/icons";
 
 // Landing page
 
@@ -225,14 +224,14 @@ function MockTaskCard() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
         <Badge color="green">● OPEN</Badge>
         <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--success)", fontSize: 13, fontWeight: 700 }}>
-          <IconLock /> Escrowed
+          <IconLock /> Reward secured
         </div>
       </div>
       <h3 style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", margin: "0 0 6px", lineHeight: 1.4 }}>
-        Build Mezo DeFi Analytics Dashboard
+        Build an Analytics Dashboard
       </h3>
       <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 16px", lineHeight: 1.5 }}>
-        React frontend connecting to the Mezo API to display platform activity, trading volume, and token stats.
+        A React dashboard that shows sign-ups, activity and usage at a glance.
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         <Badge color="orange">500 MUSD</Badge>
@@ -242,7 +241,7 @@ function MockTaskCard() {
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg, var(--primary), var(--secondary))", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: "white" }}>S</div>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)" }}>satoshi.btc</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)" }}>Ada Labs</div>
             <div style={{ fontSize: 11, color: "var(--text-dim)" }}>5 tasks posted</div>
           </div>
         </div>
@@ -273,18 +272,18 @@ function Hero() {
         <div>
           <div className="hero-in" style={{ marginBottom: 24, animationDelay: "0ms" }}>
             <Badge color="orange">
-              <IconLink size={11} /> Built on Mezo · Bitcoin-secured
+              <IconLink size={11} /> Bounties for builders and communities
             </Badge>
           </div>
           <h1 className="hero-in" style={{ fontSize: "clamp(36px, 5vw, 58px)", fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.03em", margin: "0 0 24px", color: "var(--text)", animationDelay: "60ms" }}>
-            The Trustless{" "}
+            The{" "}
             <span style={{ background: "linear-gradient(90deg, var(--primary), var(--primary-strong))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
               Bounty Board
             </span>{" "}
-            for the Mezo Community
+            that pays when the work is done
           </h1>
           <p className="hero-in" style={{ fontSize: 18, color: "var(--text-muted)", textAlign: "justify", lineHeight: 1.7, margin: "0 0 36px", maxWidth: 480, animationDelay: "120ms" }}>
-            Post Development tasks matched by experience tier, or Community tasks anyone can join. MUSD locks in escrow either way. No trust required.
+            Post a task and set a reward. Hire one skilled contributor, or open it to your whole community. The reward is held safely and paid out the moment you approve the work.
           </p>
           <div className="hero-in" style={{ display: "flex", gap: 12, flexWrap: "wrap", animationDelay: "180ms" }}>
             <button onClick={() => signIn("/create")} className="btn-motion" style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
@@ -312,13 +311,13 @@ function Hero() {
         <div className="hero-in hero-visual" style={{ display: "flex", justifyContent: "center", position: "relative", animationDelay: "150ms" }}>
           <FloatingBadge className="float" style={{ top: -12, left: 20, color: "var(--success)", animationDuration: "2.2s", animationDelay: "0.1s" }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--success)", display: "inline-block" }} />
-            MUSD locked in escrow
+            Reward held until approved
           </FloatingBadge>
           <div className="float" style={{ animationDuration: "2.8s", animationDelay: "0.3s" }}>
             <MockTaskCard />
           </div>
           <FloatingBadge className="float" style={{ bottom: 16, right: 8, color: "var(--secondary-light)", animationDuration: "2.4s", animationDelay: "0.6s" }}>
-            <IconGraduationCap size={13} /> Experience-gated automatically
+            <IconGraduationCap size={13} /> Matched by experience
           </FloatingBadge>
         </div>
       </div>
@@ -330,11 +329,11 @@ function Hero() {
 
 function TrustBar() {
   const items = [
-    { icon: <IconBitcoin />, label: "Bitcoin-secured" },
+    { icon: <IconLock />, label: "Rewards held safely" },
+    { icon: <IconZap />, label: "Paid the moment work is approved" },
     { icon: <IconGithub />, label: "GitHub or X verified" },
-    { icon: <IconLock />, label: "Trustless escrow" },
-    { icon: <IconCoins />, label: "MUSD + MEZO native" },
-    { icon: <IconUsers />, label: "Sign in with email, Google or a wallet" },
+    { icon: <IconCoins />, label: "Paid in MUSD or MEZO" },
+    { icon: <IconUsers />, label: "Sign in with email or Google" },
   ];
   return (
     <div className="hidden md:block" style={{ borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "20px 24px" }}>
@@ -356,22 +355,22 @@ function HowItWorks() {
   const steps = [
     {
       num: "01",
-      title: "Create & Lock Escrow",
-      desc: "Post a Development task with an experience range, or a Community task anyone can join, choosing MUSD or MEZO. The token locks in escrow the moment the task goes live. No trust required from either side.",
+      title: "Post a Task",
+      desc: "Describe the work and set a reward in MUSD or MEZO. Choose a Development task for one experienced contributor, or a Community task anyone can join. The reward is set aside as soon as your task goes live.",
       color: "var(--primary)",
       icon: <IconLock size={28} />,
     },
     {
       num: "02",
       title: "Apply, or Just Join In",
-      desc: "Development tasks match one contributor by declared experience tier, verified automatically when they apply. Community tasks skip that gate entirely: anyone joins with a proof-of-participation link, no code required.",
+      desc: "Development tasks go to one contributor whose experience fits the job. Community tasks are open to everyone: join by sharing a link to what you did, no code needed.",
       color: "var(--secondary)",
       icon: <IconTarget size={28} />,
     },
     {
       num: "03",
-      title: "Work & Get Paid",
-      desc: "Approve a Development task's submission to release MUSD to one contributor, or pick up to N winners on a Community task and split the escrow between them in one transaction, no intermediary, no counterparty risk.",
+      title: "Approve & Pay",
+      desc: "Approve the work and your contributor is paid straight away. On a Community task, pick up to 20 winners and the reward is split between them.",
       color: "var(--success)",
       icon: <IconZap size={28} />,
     },
@@ -383,10 +382,10 @@ function HowItWorks() {
         <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
           <SectionLabel>How it works</SectionLabel>
           <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
-            Three steps. Zero trust.
+            Three simple steps
           </h2>
           <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12 }}>
-            Escrow, matching, and payment are all enforced automatically by the system itself, not manually by the Taskify team.
+            Rewards are held safely until the work is approved, then paid out automatically.
           </p>
         </Reveal>
 
@@ -422,8 +421,7 @@ function ExperienceSection() {
 
   return (
     <section style={{ padding: "96px 24px" }}>
-      {/* 3fr/2fr instead of an even split — the left column's "On-chain:" bullet needs the extra
-          width to stay on one line; the tier-ladder card on the right doesn't need the room. */}
+      {/* 3fr/2fr: the bullet list on the left needs more width than the tier card on the right. */}
       <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr]" style={{ maxWidth: 1200, margin: "0 auto", gap: 64, alignItems: "center" }}>
         {/* Left */}
         <Reveal>
@@ -436,13 +434,13 @@ function ExperienceSection() {
             to "best fit applies"
           </h2>
           <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.8, margin: "0 0 28px" }}>
-            Owners select a minimum and maximum experience tier when posting. Contributors declare their level at registration. The system verifies the match automatically when a contributor applies, not just in the interface.
+            When you post a Development task, choose the experience range you need. Contributors set their level when they sign up, and Taskify checks the match whenever someone applies.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {[
               { label: "Owners", text: "Get applicants who genuinely fit the task scope." },
               { label: "Contributors", text: "See a curated feed of relevant work, not noise." },
-              { label: "Enforced automatically", text: "The experience gate can't be bypassed — it's checked the moment someone applies, not just filtered away in the interface." },
+              { label: "Checked for you", text: "People outside the range can't apply, so you only review the right fit." },
             ].map(({ label, text }) => (
               <div key={label} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <div style={{ width: 20, height: 20, borderRadius: "50%", background: "color-mix(in srgb, var(--primary) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1, color: "var(--primary)" }}>
@@ -481,7 +479,7 @@ function ExperienceSection() {
             ))}
             <div style={{ padding: "14px 24px", background: "color-mix(in srgb, var(--primary) 4%, transparent)", borderTop: "1px solid color-mix(in srgb, var(--primary) 9%, transparent)", display: "flex", alignItems: "center", gap: 8 }}>
               <IconShield />
-              <span style={{ fontSize: 12, color: "var(--primary)", fontWeight: 600 }}>Enforced automatically, not just a filter</span>
+              <span style={{ fontSize: 12, color: "var(--primary)", fontWeight: 600 }}>Checked every time someone applies</span>
             </div>
           </Card>
           <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", marginTop: 12, lineHeight: 1.6 }}>
@@ -505,13 +503,13 @@ function RolesSection() {
       bg: "color-mix(in srgb, var(--primary) 9%, transparent)",
       title: "Owner",
       subtitle: "Fund the work",
-      desc: "Post a Development task matched by experience tier, or a Community task anyone can join. Lock MUSD in escrow either way.",
+      desc: "Post a Development task for one skilled contributor, or a Community task anyone can join. The reward is set aside when you post.",
       features: [
-        "Self-funded, community-grant, or Community (multi-winner) tasks",
-        "Experience range picker for Development tasks",
-        "Pick up to N winners on Community tasks, payout splits evenly in one transaction",
-        "Approve work (or select winners) to release payment",
-        "Wave pool rewards for active self-funded owners",
+        "Fund it yourself, or ask the community grant pool to back it",
+        "Choose the experience level you need for Development tasks",
+        "Pick up to 20 winners on Community tasks; the reward splits evenly",
+        "Pay only when you approve the work",
+        "Earn Wave rewards for posting regularly",
       ],
       cta: "Post a Task",
       href: "/create",
@@ -522,13 +520,12 @@ function RolesSection() {
       bg: "color-mix(in srgb, var(--secondary) 9%, transparent)",
       title: "Contributor",
       subtitle: "Get paid to build, or just to show up",
-      desc: "GitHub-verified? Apply to experience-matched Development bounties. Just X-linked? Join Community tasks (memes, bug write-ups, social bounties), no code required.",
+      desc: "Developers can apply to bounties that match their experience. Everyone else can join Community tasks (memes, bug reports, social posts), no code required.",
       features: [
-        "Development: experience-matched task feed, GitHub-verified identity",
-        "Community: join with a proof link, no experience tier or code needed",
-        "Permanent task history either way",
-        "Portable reputation (MUSD earned + tasks done)",
-        "Public profile at /profile/[address]",
+        "Development: bounties matched to your experience",
+        "Community: join with a link to your work, no experience needed",
+        "A lasting record of every task you complete",
+        "A public profile showing what you've earned",
       ],
       cta: "Find Work",
       href: "/tasks",
@@ -539,13 +536,11 @@ function RolesSection() {
       bg: "color-mix(in srgb, var(--success) 9%, transparent)",
       title: "Support & Vote",
       subtitle: "Shape what gets built, whatever your role",
-      desc: "Any registered wallet can deposit MUSD to fund the grant pool and earn Patron tiers. Voting on grant applications is separate: gated by the veBTC position you already hold on Mezo Earn, not by role or by depositing.",
+      desc: "Add MUSD to the community grant pool to back new tasks and earn Patron tiers. Approved voters help decide which grant requests get funded.",
       features: [
-        "Permanent MUSD deposits → patron tiers, open to any registered wallet",
-        "Voting weight read live from your veBTC lock on Mezo Earn",
-        "Vote For / Against grant applications (pilot access)",
+        "Support the grant pool and earn Patron tiers",
         "Bronze → Silver → Gold → Diamond tiers",
-        "Taskify never custodies your veBTC; it stays on Mezo Earn",
+        "Vote for or against grant requests (invite-only for now)",
       ],
       cta: "Support & Vote",
       href: "/vote",
@@ -558,7 +553,7 @@ function RolesSection() {
         <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
           <SectionLabel>Who is Taskify for?</SectionLabel>
           <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
-            Pick a role. Do it all. One closed-loop economy.
+            Pick a role. Do it all.
           </h2>
           <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12 }}>
             Your role is how you identify, and you can switch it any time. It never limits what you can do: anyone can post, apply, support and vote.
@@ -593,257 +588,6 @@ function RolesSection() {
   );
 }
 
-// ─── Protocol Mechanics ───────────────────────────────────────────────────────
-
-function ProtocolSection() {
-  const states = ["GRANT_PENDING", "OPEN", "ASSIGNED", "IN_PROGRESS", "SUBMITTED", "FUNDS_RELEASED"];
-  const activeIdx = 3;
-
-  return (
-    <section style={{ padding: "96px 24px" }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-        <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
-          <SectionLabel>How it's enforced</SectionLabel>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
-            Every state enforced automatically
-          </h2>
-        </Reveal>
-
-        <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 24, maxWidth: 900, margin: "0 auto", alignItems: "start" }}>
-        <Reveal>
-          {/* Task lifecycle */}
-          <Card>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 20 }}>Task Lifecycle (Development)</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-              {states.map((state, i) => (
-                <div key={state} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 0", borderBottom: i < states.length - 1 ? "1px solid var(--border)" : "none" }}>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, width: 20 }}>
-                    <div style={{ width: 10, height: 10, borderRadius: "50%", background: i === activeIdx ? "var(--primary)" : i < activeIdx ? "var(--success)" : "var(--border)", border: `2px solid ${i === activeIdx ? "var(--primary)" : i < activeIdx ? "var(--success)" : "var(--border-strong)"}`, flexShrink: 0 }} />
-                  </div>
-                  <span style={{ fontSize: 13, fontWeight: i === activeIdx ? 700 : 500, color: i === activeIdx ? "var(--primary)" : i < activeIdx ? "var(--success)" : "var(--text-faint)" }}>
-                    {state}
-                  </span>
-                  {i === activeIdx && <Badge color="orange">current</Badge>}
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop: 14, fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
-              Community tasks skip ASSIGNED / IN_PROGRESS / SUBMITTED entirely: they go straight from OPEN to FUNDS_RELEASED once the owner selects winners.
-            </div>
-          </Card>
-        </Reveal>
-
-        {/* Security reviews */}
-        <Reveal delay={150}>
-          <Card>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 20 }}>Security reviews</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-              {SECURITY_REVIEWS.rounds.map((r, i) => (
-                <div key={r.name} style={{ display: "flex", alignItems: "flex-start", gap: 14, padding: "12px 0", borderBottom: i < SECURITY_REVIEWS.rounds.length - 1 ? "1px solid var(--border)" : "none" }}>
-                  <span style={{ color: "var(--success)", flexShrink: 0, marginTop: 2 }}><IconCheck /></span>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>{r.name}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>{r.date} — {r.result}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop: 14, fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
-              Every finding across all three is resolved. None was a professional third-party audit, though — that
-              is still planned, and until it happens this is necessary but not sufficient.{" "}
-              <a href="/docs#security-reviews" style={{ color: "var(--primary)", textDecoration: "none" }}>Read the findings →</a>
-            </div>
-          </Card>
-        </Reveal>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ─── Token Section ────────────────────────────────────────────────────────────
-
-function TokensSection() {
-  return (
-    <section id="tokens" style={{ padding: "96px 24px", background: "linear-gradient(180deg, var(--bg) 0, var(--bg-alt) 64px, var(--bg-alt) calc(100% - 64px), var(--bg) 100%)" }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-        <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
-          <SectionLabel>Native tokens</SectionLabel>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
-            MUSD pays. veBTC governs.
-          </h2>
-          <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12 }}>
-            Payment and governance are deliberately separate systems: one native to Taskify, one native to Mezo Earn.
-          </p>
-        </Reveal>
-
-        <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 24 }}>
-          {/* MUSD */}
-          <Reveal>
-          <Card style={{ borderColor: "color-mix(in srgb, var(--success) 19%, transparent)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 24 }}>
-              <div style={{ width: 48, height: 48, borderRadius: 12, background: "color-mix(in srgb, var(--success) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <IconCoins />
-              </div>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--success)", letterSpacing: "0.06em", textTransform: "uppercase" }}>Payment token</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: "var(--text)" }}>MUSD</div>
-              </div>
-            </div>
-            <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, margin: "0 0 20px" }}>
-              Bitcoin-backed stablecoin native to Mezo. The primary escrow currency: contributors know exactly what they earn with zero price exposure.
-            </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {[
-                "Locks in escrow at task creation",
-                "Releases directly to contributor on approval",
-                "Patron pool deposits denominated in MUSD",
-                "Wave rewards paid in MUSD",
-                "Tasks can also be posted and paid in MEZO",
-              ].map((f) => (
-                <div key={f} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "var(--text-muted)" }}>
-                  <span style={{ color: "var(--success)", flexShrink: 0, marginTop: 1 }}><IconCheck /></span>
-                  {f}
-                </div>
-              ))}
-            </div>
-          </Card>
-          </Reveal>
-
-          {/* veBTC */}
-          <Reveal delay={150}>
-          <Card style={{ borderColor: "color-mix(in srgb, var(--secondary) 19%, transparent)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 24 }}>
-              <div style={{ width: 48, height: 48, borderRadius: 12, background: "color-mix(in srgb, var(--secondary) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--secondary) 19%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--secondary-light)" }}>
-                <IconVote />
-              </div>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--secondary-light)", letterSpacing: "0.06em", textTransform: "uppercase" }}>Governance, read live</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: "var(--text)" }}>veBTC</div>
-              </div>
-            </div>
-            <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, margin: "0 0 20px" }}>
-              Taskify doesn&apos;t custody anything for governance. Lock BTC on Mezo Earn to mint veBTC, and that position's weight is read directly from Mezo&apos;s own contracts every time a grant vote is cast.
-            </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {[
-                "Voting weight = your real veBTC position, nothing invented by Taskify",
-                "Pair with a veMEZO lock via Mezo's Matching Market to boost weight up to 5×",
-                "Each proposal snapshots weight when it opens, so late locks can't swing a live vote",
-                "Stays on Mezo Earn the whole time; Taskify only ever reads it",
-              ].map((f) => (
-                <div key={f} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "var(--text-muted)" }}>
-                  <span style={{ color: "var(--secondary-light)", flexShrink: 0, marginTop: 1 }}><IconCheck /></span>
-                  {f}
-                </div>
-              ))}
-            </div>
-          </Card>
-          </Reveal>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ─── Governance ───────────────────────────────────────────────────────────────
-
-function GovernanceSection() {
-  return (
-    <section id="governance" style={{ padding: "96px 24px" }}>
-      <div style={{ maxWidth: 1000, margin: "0 auto" }}>
-        <Reveal style={{ textAlign: "center", marginBottom: 48 }}>
-          <SectionLabel>Governance</SectionLabel>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
-            No single person can change Taskify.
-          </h2>
-          <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12, maxWidth: 680, marginLeft: "auto", marginRight: "auto" }}>
-            The contract is owned by a {GOVERNANCE.threshold}-of-{GOVERNANCE.signers.length} Safe multisig on{" "}
-            <a href={GOVERNANCE.safeAppUrl} target="_blank" rel="noreferrer" style={{ color: "var(--primary)", textDecoration: "none" }}>safe.mezo.org</a>
-            , including an independent signer from the Mezo g6 community. Two signatures are required before anything
-            administrative can happen.
-          </p>
-        </Reveal>
-
-        <Reveal delay={100}>
-          <Card style={{ borderColor: "color-mix(in srgb, var(--primary) 19%, transparent)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20, flexWrap: "wrap" }}>
-              <div style={{ width: 48, height: 48, borderRadius: 12, background: "color-mix(in srgb, var(--primary) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--primary)" }}>
-                <IconShield />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--primary)", letterSpacing: "0.06em", textTransform: "uppercase" }}>Owner multisig · {GOVERNANCE.threshold} of {GOVERNANCE.signers.length}</div>
-                <a href={`${MEZO_EXPLORER_URL}/address/${GOVERNANCE.safeAddress}`} target="_blank" rel="noreferrer"
-                  style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", textDecoration: "none", wordBreak: "break-all" }}>
-                  {GOVERNANCE.safeAddress}
-                </a>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
-              {GOVERNANCE.signers.map(signer => (
-                <div key={signer.address} style={{ display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap", fontSize: 13 }}>
-                  <span style={{ color: "var(--text)", fontWeight: 600, minWidth: 220 }}>{signer.role}</span>
-                  <a href={`${MEZO_EXPLORER_URL}/address/${signer.address}`} target="_blank" rel="noreferrer"
-                    style={{ color: "var(--text-dim)", fontFamily: "var(--font-mono, monospace)", fontSize: 12, textDecoration: "none", wordBreak: "break-all" }}>
-                    {signer.address}
-                  </a>
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 24, borderTop: "1px solid var(--border)", paddingTop: 24 }}>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--success)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 12 }}>Two signers can</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {[
-                    "Upgrade the contract",
-                    "Change the fee treasury address",
-                    "Set the veBTC / veMEZO weight sources",
-                    "Approve wallets for the voting pilot",
-                  ].map(f => (
-                    <div key={f} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "var(--text-muted)" }}>
-                      <span style={{ color: "var(--success)", flexShrink: 0, marginTop: 1 }}><IconCheck /></span>
-                      {f}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 12 }}>Nobody can</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {[
-                    "Withdraw or move funds locked in escrow",
-                    "Spend the grant pool outside an approved grant",
-                    "Cast or alter a grant vote",
-                    "Redirect the MUSD or MEZO token addresses",
-                  ].map(f => (
-                    <div key={f} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "var(--text-muted)" }}>
-                      <span style={{ color: "var(--text-dim)", flexShrink: 0, marginTop: 1, fontWeight: 700 }}>&times;</span>
-                      {f}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </Card>
-        </Reveal>
-
-        <Reveal delay={200}>
-          <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "center", marginTop: 24, lineHeight: 1.8 }}>
-            Being straight with you: two of the three signers are Taskify team members, and there is no timelock on
-            upgrades yet — an approved upgrade takes effect immediately. Read the full breakdown, including what an
-            upgrade could change, in the{" "}
-            <a href="/docs#governance" style={{ color: "var(--primary)", textDecoration: "none" }}>governance docs</a>{" "}
-            and{" "}
-            <a href="/terms" style={{ color: "var(--primary)", textDecoration: "none" }}>Terms</a>.
-          </p>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
 // ─── CTA ──────────────────────────────────────────────────────────────────────
 
 function CTASection() {
@@ -855,10 +599,10 @@ function CTASection() {
         <div style={{ position: "relative" }}>
           <SectionLabel>Get started</SectionLabel>
           <h2 style={{ fontSize: "clamp(30px, 5vw, 52px)", fontWeight: 800, letterSpacing: "-0.03em", margin: "0 0 20px", color: "var(--text)" }}>
-            Start building on Mezo
+            Get work done, or get paid for it
           </h2>
           <p style={{ fontSize: 17, color: "var(--text-dim)", textAlign: "justify", margin: "0 auto 40px", maxWidth: 480, lineHeight: 1.7 }}>
-            Post a task, find work, or invest in the builders shaping the Bitcoin-secured ecosystem.
+            Post a task, find paid work, or back the people building in your community.
           </p>
           <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
             <button onClick={() => signIn("/create")} className="btn-motion" style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
@@ -890,9 +634,6 @@ export default function Home() {
       <HowItWorks />
       <ExperienceSection />
       <RolesSection />
-      <ProtocolSection />
-      <TokensSection />
-      <GovernanceSection />
       <CTASection />
     </div>
   );

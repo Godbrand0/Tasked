@@ -1089,7 +1089,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                     </div>
                   </div>
                   <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 4px", lineHeight: 1.6 }}>
-                    Voting deadline: {formatTimestamp(grantVote.deadline)}. Voting weight comes from veBTC held on Mezo Earn, currently limited to an approved pilot group of veBTC holders.
+                    Voting closes {formatTimestamp(grantVote.deadline)}. Voting is invite-only for now.
                   </p>
                 </Section>
               );
@@ -1099,7 +1099,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
             {isCommunity ? (
               <Section title="How This Task Works">
                 <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.8 }}>
-                  This is a <strong style={{ color: "var(--text)" }}>Community task</strong>: no application, no single assignee. Anyone joins with a proof link, and the owner pays up to <strong style={{ color: "var(--primary)" }}>{maxWinners} winner{maxWinners !== 1 ? "s" : ""}</strong> directly, splitting the escrow evenly between them in one transaction.
+                  This is a <strong style={{ color: "var(--text)" }}>Community task</strong>: no application, no single assignee. Anyone joins with a proof link, and the owner pays up to <strong style={{ color: "var(--primary)" }}>{maxWinners} winner{maxWinners !== 1 ? "s" : ""}</strong> and the reward is split evenly between them.
                 </div>
               </Section>
             ) : (
@@ -1128,7 +1128,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               <Section id="section-participants" title={submissionsLoading ? "Participants" : `${submissions.length} Participant${submissions.length !== 1 ? "s" : ""}`}>
                 {task.status === "FUNDS_RELEASED" && (
                   <div style={{ background: "color-mix(in srgb, var(--success) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)", borderRadius: 10, padding: 14, marginBottom: 16, fontSize: 13, color: "var(--success)", fontWeight: 600, textAlign: "center" }}>
-                    ✓ {submissions.some(s => s.isWinner) ? `${submissions.filter(s => s.isWinner).length} winner${submissions.filter(s => s.isWinner).length !== 1 ? "s" : ""} paid` : "Winners paid"}; escrow released and split automatically
+                    ✓ {submissions.some(s => s.isWinner) ? `${submissions.filter(s => s.isWinner).length} winner${submissions.filter(s => s.isWinner).length !== 1 ? "s" : ""} paid` : "Winners paid"}; the reward has been split between them
                   </div>
                 )}
                 {submissionsLoading ? (
@@ -1159,7 +1159,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                               <Link href={`/profile/${s.address}`} style={{ color: "inherit", textDecoration: "none" }}>
                                 <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{peopleProfiles?.[s.address.toLowerCase()]?.displayName || s.author}</span>
                                 {peopleProfiles && !peopleProfiles[s.address.toLowerCase()]?.identityVerified && (
-                                  <span title="This wallet hasn't verified an email or Google account with Taskify, so one person could be behind several wallets like it." style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-dim)", background: "var(--neutral-tint)", padding: "2px 7px", borderRadius: 4, border: "1px solid var(--border)" }}>Unverified</span>
+                                  <span title="This account hasn't verified an email or Google account, so one person could be behind several accounts like it." style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-dim)", background: "var(--neutral-tint)", padding: "2px 7px", borderRadius: 4, border: "1px solid var(--border)" }}>Unverified</span>
                                 )}
                               </Link>
                               <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(s.createdAt)}</span>
@@ -1252,7 +1252,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                       <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "center", marginTop: 8 }}>{payError}</div>
                     )}
                     <p style={{ fontSize: 11, color: "var(--text-dim)", textAlign: "center", margin: "8px 0 0", lineHeight: 1.5 }}>
-                      Splits escrow evenly and pays everyone in one transaction.
+                      The reward is split evenly and everyone is paid at once.
                     </p>
                   </div>
                 )}
@@ -1290,7 +1290,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                             <Link href={`/profile/${a.address}`} style={{ color: "inherit", textDecoration: "none" }}>
                               <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{peopleProfiles?.[a.address.toLowerCase()]?.displayName || a.author}</span>
                                 {peopleProfiles && !peopleProfiles[a.address.toLowerCase()]?.identityVerified && (
-                                  <span title="This wallet hasn't verified an email or Google account with Taskify, so one person could be behind several wallets like it." style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-dim)", background: "var(--neutral-tint)", padding: "2px 7px", borderRadius: 4, border: "1px solid var(--border)" }}>Unverified</span>
+                                  <span title="This account hasn't verified an email or Google account, so one person could be behind several accounts like it." style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-dim)", background: "var(--neutral-tint)", padding: "2px 7px", borderRadius: 4, border: "1px solid var(--border)" }}>Unverified</span>
                                 )}
                             </Link>
                             <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(a.createdAt)}</span>
@@ -1703,7 +1703,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   </button>
                 </div>
                 <p style={{ fontSize: 11, color: "var(--text-dim)", textAlign: "justify", marginTop: 8, lineHeight: 1.5 }}>
-                  Rejecting doesn&apos;t refund you; the escrow stays locked in the task so someone else (or the same contributor, reassigned) can still complete it.
+                  Rejecting doesn&apos;t refund you. The reward stays with the task so someone else (or the same contributor, reassigned) can still complete it.
                 </p>
                 {txError && <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "center", marginTop: 8 }}>{txError}</div>}
               </SideCard>
@@ -1723,7 +1723,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                     rel="noopener noreferrer"
                     style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}
                   >
-                    View payout transaction ↗
+                    View payment receipt ↗
                   </a>
                 )}
               </SideCard>
@@ -1734,7 +1734,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               <SideCard>
                 <SideCardTitle>Manage Task</SideCardTitle>
                 <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", marginBottom: 12, lineHeight: 1.6 }}>
-                  Cancel to refund the remaining escrow (minus the platform fee) back to your wallet.
+                  Cancel to get the reward back (minus the platform fee).
                 </p>
                 <button disabled={txBusy} onClick={handleCancelTask} className="btn-motion" style={{ width: "100%", background: "transparent", border: "1px solid var(--danger)", color: "var(--danger)", fontWeight: 700, fontSize: 13, padding: "10px", borderRadius: 10, cursor: txBusy ? "not-allowed" : "pointer", opacity: txBusy ? 0.7 : 1 }}>
                   {txBusy ? "Confirming…" : "Cancel Task"}
