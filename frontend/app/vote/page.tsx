@@ -86,7 +86,7 @@ export default function VotePage() {
           <div style={{ display: "flex", justifyContent: "center", color: "var(--text-faint)", marginBottom: 20 }}><IconBallot size={44} /></div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: "var(--text)", marginBottom: 12 }}>Grant voting</h1>
           <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, marginBottom: 28 }}>
-            Sign up to vote on grant applications, once approved. See{" "}
+            Sign up to vote on grant requests once you&apos;re approved as a voter. See{" "}
             <Link href="/support" style={{ color: "var(--primary)" }}>Support</Link> to deposit into the pool instead.
           </p>
           <Link href="/register" className="btn-motion" style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px 32px", borderRadius: 12, textDecoration: "none", display: "inline-block" }}>
@@ -130,18 +130,17 @@ export default function VotePage() {
           </div>
         )}
 
-        <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 20px" }}>Grant Applications</h2>
+        <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 20px" }}>Grant Requests</h2>
 
         {!canVote && !isApproved && (
           <div style={{ background: "var(--border)", borderRadius: 12, padding: "14px 16px", marginBottom: 24, fontSize: 13, color: "var(--text-dim)", lineHeight: 1.6 }}>
-            Grant voting is limited to an approved pilot group of veBTC holders right now; reach out if you&apos;d like to be added.
+            Grant voting is invite-only for now. Reach out if you&apos;d like to be added.
           </div>
         )}
         {!canVote && isApproved && (
           <div style={{ background: "color-mix(in srgb, var(--primary) 4%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)", borderRadius: 12, padding: "14px 16px", marginBottom: 24, fontSize: 13, color: "var(--primary)", lineHeight: 1.6 }}>
-            Voting weight comes from your veBTC/veMEZO position on{" "}
-            <a href={MEZO_EARN_URL} target="_blank" rel="noreferrer" style={{ color: "var(--primary)" }}>Mezo Earn</a>
-            ; lock BTC or MEZO there to vote on grant applications.
+            To vote, get voting power by locking BTC or MEZO on{" "}
+            <a href={MEZO_EARN_URL} target="_blank" rel="noreferrer" style={{ color: "var(--primary)" }}>Mezo Earn</a>.
           </div>
         )}
 
@@ -229,10 +228,10 @@ export default function VotePage() {
                       {!canVoteThisTask ? (
                         <div style={{ background: "var(--border)", borderRadius: 10, padding: "12px 16px", textAlign: "center", fontSize: 13, color: "var(--text-dim)" }}>
                           {!isApproved
-                            ? "Voting is limited to an approved pilot group right now; reach out if you'd like to be added."
+                            ? "Voting is invite-only for now. Reach out if you'd like to be added."
                             : currentWeight > BigInt(0)
-                            ? "Your veBTC position was locked after this proposal opened; it doesn't carry weight here."
-                            : "Lock BTC or MEZO on Mezo Earn to unlock voting →"}
+                            ? "Your voting power was added after this vote opened, so it doesn't count here."
+                            : "Lock BTC or MEZO on Mezo Earn to get voting power →"}
                         </div>
                       ) : myVote ? (
                         <div style={{ background: "color-mix(in srgb, var(--success) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)", borderRadius: 10, padding: "12px 16px", textAlign: "center", color: "var(--success)", fontWeight: 700, fontSize: 14 }}>
@@ -272,13 +271,11 @@ export default function VotePage() {
 
         {/* Voting weight source */}
         <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24, marginTop: 24 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>Where Voting Weight Comes From</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>Where voting power comes from</div>
           <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, marginBottom: 16 }}>
-            Taskify doesn&apos;t custody anything for governance. Voting weight is read live from your{" "}
-            <strong style={{ color: "var(--text)" }}>veBTC</strong> position on{" "}
-            <a href={MEZO_EARN_URL} target="_blank" rel="noreferrer" style={{ color: "var(--primary)" }}>Mezo Earn</a>
-            ; lock BTC to mint veBTC, or pair it with a veMEZO lock via Mezo&apos;s Matching Market to boost your weight up to 5x.
-            Each grant proposal fixes a snapshot when it opens, so weight acquired after a vote starts doesn&apos;t count toward it.
+            Your voting power comes from BTC or MEZO you&apos;ve locked on{" "}
+            <a href={MEZO_EARN_URL} target="_blank" rel="noreferrer" style={{ color: "var(--primary)" }}>Mezo Earn</a>.
+            Taskify never holds it. Power you add after a vote opens doesn&apos;t count for that vote.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>

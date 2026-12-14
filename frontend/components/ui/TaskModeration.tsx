@@ -85,7 +85,7 @@ export function ModerationBanner({ taskId, status, admin, onChange }: {
         <br />
         {pending
           ? "Something in it matched our content guidelines, so only you can see it until an admin reviews it. Most reviews take less than a day."
-          : "It no longer appears on Taskify. Your reward is still locked in the contract: cancel the task to get it back."}
+          : "It no longer appears on Taskify. Your reward is still held: cancel the task to get it back."}
         {admin && (
           <> {" "}<Link href="/admin" style={{ color: "var(--primary)", textDecoration: "none" }}>Open admin page</Link></>
         )}

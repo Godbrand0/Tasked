@@ -68,7 +68,7 @@ export default function SkimWithdraw({ address }: { address: string }) {
   const musd = cfg?.assets.find((a) => a.key === "musd");
   const unavailable = useMemo(() => {
     if (!cfg) return "";
-    if (!musd || musd.address.toLowerCase() !== MUSD_ADDRESS?.toLowerCase()) return "Withdrawals to Base work with MUSD on Mezo mainnet only.";
+    if (!musd || musd.address.toLowerCase() !== MUSD_ADDRESS?.toLowerCase()) return "Cashing out to Base only works with MUSD.";
     if (!musd.enabled) return "Skim isn't accepting MUSD right now. Try again later.";
     if (cfg.paused) return "Skim's payouts are paused right now. Try again later.";
     if (cfg.musdPeg && !cfg.musdPeg.healthy) return "MUSD is trading below its peg right now, so Skim has paused MUSD withdrawals.";
@@ -158,11 +158,11 @@ export default function SkimWithdraw({ address }: { address: string }) {
         setStep("approving");
         // the exact amount, never unlimited
         const r = await send("approve", [cfg.contracts.deposit, value], { address: musd.address, abi: ERC20_ABI });
-        if (r.status !== "success") throw new Error("The approval was reverted on-chain. Nothing was sent.");
+        if (r.status !== "success") throw new Error("The approval didn't go through. Nothing was sent.");
       }
       setStep("depositing");
       const receipt = await send("deposit", [musd.address, value, recipient.address], { address: cfg.contracts.deposit, abi: SKIM_DEPOSIT_ABI });
-      if (receipt.status !== "success") throw new Error("The deposit was reverted on-chain. Nothing was sent.");
+      if (receipt.status !== "success") throw new Error("The transfer didn't go through. Nothing was sent.");
       setDepositTx(receipt.transactionHash);
       setStep("tracking");
       void refetchTokenBalances();
@@ -234,14 +234,14 @@ export default function SkimWithdraw({ address }: { address: string }) {
         </h2>
         <p style={{ fontSize: 14, color: "var(--text-muted)", margin: "0 auto 16px", lineHeight: 1.6, maxWidth: 460 }}>
           {paid ? `${deposit?.payoutUsdc ? fmtUsd(deposit.payoutUsdc) : ""} USDC has been paid to your Base address.`
-            : held ? "Skim received your MUSD but couldn't pay it automatically. It will be paid or refunded by hand. Keep the Mezo transaction link below."
+            : held ? "Skim received your MUSD but couldn't pay it automatically. It will be paid or refunded by hand. Keep the receipt link below."
             : unconfirmed ? unconfirmed
             : trackTimedOut ? "This is taking longer than usual. Your MUSD is safe with Skim, and the payout will arrive once Skim's daily limit or liquidity allows. Check back later."
             : statusLine(deposit)}
         </p>
         {deposit?.note && !paid && <p style={{ fontSize: 12, color: "var(--text-dim)", margin: "0 0 16px" }}>{deposit.note}</p>}
         <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-          {depositTx && <ExtLink href={`${MEZO_EXPLORER_URL}/tx/${depositTx}`}>Mezo transaction ↗</ExtLink>}
+          {depositTx && <ExtLink href={`${MEZO_EXPLORER_URL}/tx/${depositTx}`}>Transfer receipt ↗</ExtLink>}
           {paid && deposit?.releaseTx && <ExtLink href={`${BASE_EXPLORER_URL}/tx/${deposit.releaseTx}`}>Base payout ↗</ExtLink>}
           {(paid || held || trackTimedOut || unconfirmed) && <Button variant="primary" size="sm" onClick={reset}>Done</Button>}
         </div>
@@ -255,7 +255,7 @@ export default function SkimWithdraw({ address }: { address: string }) {
       <div style={card}>
         <h2 style={{ fontSize: 16, fontWeight: 800, color: "var(--text)", margin: "0 0 16px" }}>Review withdrawal</h2>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <Row k="You send (Mezo)" v={`${parsed.ok ? formatTokenAmount(parsed.value, 18) : amount} MUSD`} />
+          <Row k="You send" v={`${parsed.ok ? formatTokenAmount(parsed.value, 18) : amount} MUSD`} />
           <Row k="Skim fee" v={quote ? `$${fmtUsd(quote.feeUsdc)}` : "—"} />
           <Row k="You receive (Base)" v={quote ? `≈ ${fmtUsd(quote.payoutUsdc)} USDC` : "—"} strong />
           <div>
@@ -355,9 +355,9 @@ export default function SkimWithdraw({ address }: { address: string }) {
 }
 
 function statusLine(d: SkimDeposit | undefined): string {
-  if (!d) return "Your MUSD is with Skim. Waiting for Mezo to confirm it (about 30 seconds)…";
+  if (!d) return "Your MUSD is with Skim. Waiting for the transfer to confirm (about 30 seconds)…";
   if (d.status === "sending") return "Confirmed. Skim is sending your USDC on Base now…";
-  return "Confirmed on Mezo. Skim is preparing your USDC payout on Base…";
+  return "Confirmed. Skim is preparing your USDC payout on Base…";
 }
 
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {

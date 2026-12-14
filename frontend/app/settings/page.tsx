@@ -7,9 +7,8 @@ import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Avatar from "@/components/ui/Avatar";
 import { Badge, TierBadge } from "@/components/ui/Badge";
-import { TIERS, ROLE_LABELS, MEZO_NETWORK_NAME } from "@/lib/constants";
+import { TIERS, ROLE_LABELS } from "@/lib/constants";
 import { useWallet } from "@/lib/wallet-context";
-import { TASKIFY_ADDRESS } from "@/lib/taskify";
 import { useAllTasks, useTaskifyTx, useRoleChangeCooldown } from "@/lib/use-taskify";
 import { formatContractError } from "@/lib/errors";
 import { oauthErrorMessage } from "@/lib/oauth-errors";
@@ -41,7 +40,7 @@ const SECTIONS: { id: Section; label: string; icon: React.ComponentType<{ size?:
   { id: "role",          label: "Role",          icon: IconBriefcase },
   { id: "experience",    label: "Experience",    icon: IconAward },
   { id: "notifications", label: "Notifications", icon: IconBell },
-  { id: "wallet",        label: "Wallet",        icon: IconLock },
+  { id: "wallet",        label: "Account",       icon: IconLock },
   { id: "danger",        label: "Danger Zone",   icon: IconAlertTriangle },
 ];
 
@@ -515,7 +514,7 @@ function SettingsPageInner() {
               <div>
                 <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 8px" }}>Your Role</h2>
                 <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 24px", lineHeight: 1.6 }}>
-                  Your role is how you identify on Taskify. It sets your default dashboard and how others see your profile. It never limits what you can do: anyone can post tasks, apply to tasks, support the pool and vote. Switching is stored on-chain and can be done once an hour. Tasks you&apos;ve already posted or applied to aren&apos;t affected.
+                  Your role is how you identify on Taskify. It sets your default dashboard and how others see your profile. It never limits what you can do: anyone can post tasks, apply to tasks, support the pool and vote. You can switch once an hour. Tasks you&apos;ve already posted or applied to aren&apos;t affected.
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {([
@@ -555,7 +554,7 @@ function SettingsPageInner() {
               <div>
                 <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 8px" }}>Experience Level</h2>
                 <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 24px", lineHeight: 1.6 }}>
-                  Your experience tier gates which Development tasks you can apply to, whatever your role. Updates cost a small network fee and have a ~1 day cooldown.
+                  Your experience tier gates which Development tasks you can apply to, whatever your role. You can change it once a day.
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
                   {TIERS.map((tier) => (
@@ -635,22 +634,11 @@ function SettingsPageInner() {
             {/* Wallet */}
             {active === "wallet" && (
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 24px" }}>Wallet</h2>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 24px" }}>Account</h2>
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                   <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 12, padding: 20 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>Connected Address</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>Your address</div>
                     <div style={{ fontSize: 14, color: "var(--text)", fontFamily: "var(--font-geist-mono)", wordBreak: "break-all" }}>{address}</div>
-                  </div>
-                  <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 12, padding: 20 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>Network</div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--success)" }} />
-                      <div style={{ fontSize: 14, color: "var(--text)" }}>{MEZO_NETWORK_NAME}</div>
-                    </div>
-                  </div>
-                  <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 12, padding: 20 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>Contract</div>
-                    <div style={{ fontSize: 13, color: "var(--text-dim)", fontFamily: "var(--font-geist-mono)", wordBreak: "break-all" }}>{TASKIFY_ADDRESS ?? "not configured"}</div>
                   </div>
                   <button onClick={() => disconnect()} className="btn-motion" style={{ background: "color-mix(in srgb, var(--danger-strong) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger-strong) 19%, transparent)", color: "var(--danger)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, cursor: "pointer", marginTop: 4 }}>
                     Sign out
@@ -667,7 +655,7 @@ function SettingsPageInner() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   <div style={{ background: "color-mix(in srgb, var(--danger-strong) 4%, transparent)", border: "1px solid color-mix(in srgb, var(--danger-strong) 19%, transparent)", borderRadius: 12, padding: 20 }}>
                     <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>Cancel All Open Tasks</div>
-                    <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 14 }}>Refunds escrowed MUSD for all {myOpenSelfFundedTasks.length} of your open self-funded tasks. Cannot be undone.</div>
+                    <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 14 }}>Refunds the reward for all {myOpenSelfFundedTasks.length} of your open self-funded tasks. Cannot be undone.</div>
                     <button disabled={cancelling || myOpenSelfFundedTasks.length === 0} onClick={handleCancelAll} className="btn-motion" style={{ background: "color-mix(in srgb, var(--danger-strong) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger-strong) 19%, transparent)", color: "var(--danger)", fontWeight: 700, fontSize: 13, padding: "10px 20px", borderRadius: 8, cursor: (cancelling || myOpenSelfFundedTasks.length === 0) ? "not-allowed" : "pointer", opacity: (cancelling || myOpenSelfFundedTasks.length === 0) ? 0.6 : 1 }}>
                       {cancelling ? "Cancelling…" : `Cancel ${myOpenSelfFundedTasks.length || "All"} Open Task${myOpenSelfFundedTasks.length !== 1 ? "s" : ""}`}
                     </button>

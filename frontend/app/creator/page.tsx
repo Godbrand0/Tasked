@@ -130,7 +130,7 @@ export default function CreatorPage() {
             { label: "Tasks Posted",    value: String(myTasks.length),           color: "var(--primary)", icon: IconClipboard },
             { label: "Active Tasks",    value: String(activeTasks.length),        color: "var(--blue)", icon: IconZap },
             { label: "Completed",       value: String(completedTasks.length),     color: "var(--success)", icon: IconCheck },
-            { label: "Total Escrowed",  value: formatEarnedBreakdown(escrowedTasks), color: "var(--primary)", icon: IconLock },
+            { label: "Rewards Held",  value: formatEarnedBreakdown(escrowedTasks), color: "var(--primary)", icon: IconLock },
           ].map(({ label, value, color, icon: Icon }) => (
             <div key={label} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "20px 22px" }}>
               <div style={{ color, marginBottom: 10 }}><Icon size={20} /></div>
