@@ -20,6 +20,7 @@ import { formatContractError } from "@/lib/errors";
 import LoadingState from "@/components/ui/LoadingState";
 import EmptyState from "@/components/ui/EmptyState";
 import Countdown from "@/components/ui/Countdown";
+import EndingSoonBadge from "@/components/ui/EndingSoonBadge";
 import { IconSearch, IconMegaphone, IconLink } from "@/components/icons";
 import ShareButton from "@/components/ui/ShareButton";
 import { absoluteUrl } from "@/lib/url";
@@ -1478,10 +1479,11 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                 ) : (
                   <>
                     <SideCardTitle>Deadline</SideCardTitle>
-                    <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>
+                    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "4px 10px", fontSize: 16, fontWeight: 800, marginBottom: 4 }}>
                       {task.status === "EXPIRED"
                         ? <span style={{ color: "var(--danger)" }}>Expired</span>
                         : <Countdown deadline={task.deadline} />}
+                      <EndingSoonBadge status={task.status} deadline={task.deadline} />
                     </div>
                     <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(task.deadline)}</div>
                   </>
