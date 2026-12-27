@@ -368,6 +368,20 @@ function HistoryTab({ address }: { address: string }) {
 
   useEffect(() => { void load(null, true); }, [load]);
 
+  if (!loading && error && items.length === 0) {
+    return (
+      <div style={card}>
+        <EmptyState
+          size="lg"
+          icon={IconAlertTriangle}
+          title="Couldn't load history"
+          description={error}
+          action={<Button variant="outline" size="sm" onClick={() => load(null, true)}>Try again</Button>}
+        />
+      </div>
+    );
+  }
+
   if (!loading && !error && items.length === 0) {
     return <div style={card}><EmptyState size="lg" icon={IconSend} title="No transfers yet" description="MUSD and MEZO you send or receive will show up here." /></div>;
   }
