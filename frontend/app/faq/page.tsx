@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import DocPage, { slug } from "@/components/ui/DocPage";
 
 function IconChevron({ open }: { open: boolean }) {
   return (
@@ -215,55 +216,40 @@ export default function FaqPage() {
   const [openKey, setOpenKey] = useState<string | null>("The basics:0");
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <div style={{ maxWidth: 760, margin: "0 auto", padding: "56px 24px 96px" }}>
-        <Link href="/" style={{ color: "var(--text-dim)", fontSize: 14, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 32 }}>
-          ← Back to Taskify
-        </Link>
+    <DocPage
+      title="Frequently Asked Questions"
+      lead={<>Still stuck? Reach out via <a href="https://x.com/taskifyhq" target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)" }}>@taskifyhq on X</a>.</>}
+      contents={FAQ_GROUPS.map((g) => ({ id: slug(g.group), title: g.group }))}
+    >
+      {FAQ_GROUPS.map((group) => (
+        <section key={group.group} id={slug(group.group)} style={{ scrollMarginTop: 88, marginBottom: 32 }}>
+          <h2 className="panel-title">{group.group}</h2>
+          <div className="faq-list">
+            {group.items.map((item, i) => {
+              const key = `${group.group}:${i}`;
+              const open = openKey === key;
+              return (
+                <div key={item.q} style={{ background: open ? "var(--community-tint)" : "var(--surface)", borderRadius: "var(--radius-md)" }}>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenKey(open ? null : key)}
+                    style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "18px 22px", background: "none", border: "none", cursor: "pointer", textAlign: "left", font: "inherit", color: "var(--text)" }}>
+                    <span style={{ fontSize: 15, fontWeight: 600 }}>{item.q}</span>
+                    <IconChevron open={open} />
+                  </button>
+                  {open && <div className="prose" style={{ padding: "0 22px 20px" }}>{item.a}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
 
-        <h1 style={{ fontSize: 34, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>
-          Frequently Asked Questions
-        </h1>
-        <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 40px" }}>
-          Still stuck? Reach out via <a href="https://x.com/taskifyhq" target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)", textDecoration: "none" }}>@taskifyhq on X</a>.
-        </p>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
-          {FAQ_GROUPS.map((group) => (
-            <div key={group.group} id={group.group.toLowerCase().replace(/[^a-z0-9]+/g, "-")} style={{ scrollMarginTop: 24 }}>
-              <h2 style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 14px" }}>
-                {group.group}
-              </h2>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {group.items.map((item, i) => {
-                  const key = `${group.group}:${i}`;
-                  const open = openKey === key;
-                  return (
-                    <div key={item.q} style={{ background: "var(--surface)", border: `1px solid ${open ? "color-mix(in srgb, var(--primary) 19%, transparent)" : "var(--border)"}`, borderRadius: 14, overflow: "hidden", transition: "border-color 0.15s" }}>
-                      <button
-                        onClick={() => setOpenKey(open ? null : key)}
-                        style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "18px 22px", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
-                        <span style={{ fontSize: 15, fontWeight: 700, color: open ? "var(--primary)" : "var(--text)" }}>{item.q}</span>
-                        <span style={{ color: open ? "var(--primary)" : "var(--text-dim)" }}><IconChevron open={open} /></span>
-                      </button>
-                      {open && (
-                        <div style={{ padding: "0 22px 20px", fontSize: 14, color: "var(--text-muted)", lineHeight: 1.75 }}>
-                          {item.a}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ borderTop: "1px solid var(--border)", marginTop: 48, paddingTop: 24, display: "flex", gap: 20, flexWrap: "wrap" }}>
-          <Link href="/terms" style={{ color: "var(--primary)", fontSize: 13, textDecoration: "none" }}>Read the Terms &amp; Conditions →</Link>
-          <Link href="/privacy" style={{ color: "var(--primary)", fontSize: 13, textDecoration: "none" }}>Privacy Policy →</Link>
-        </div>
+      <div className="doc-links">
+        <Link href="/terms">Read the Terms &amp; Conditions</Link>
+        <Link href="/privacy">Privacy Policy</Link>
       </div>
-    </div>
+    </DocPage>
   );
 }

@@ -269,30 +269,21 @@ function RegisterPageInner() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px" }}>
-      <Link href="/" style={{ position: "absolute", top: 24, left: 24, color: "var(--text-dim)", fontSize: 14, textDecoration: "none", display: "flex", alignItems: "center", gap: 6 }}>
-        ← Back
-      </Link>
-
-      {/* Logo */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 32 }}>
-        <div style={{ width: 36, height: 36, borderRadius: 10, overflow: "hidden", position: "relative", flexShrink: 0 }}>
-          <Image src="/logo.jpg" alt="Taskify" fill sizes="36px" style={{ objectFit: "cover" }} />
+    <div className="register-split">
+      <aside className="block-primary register-side">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <Link href="/" className="wordmark" style={{ textDecoration: "none" }}>taskify</Link>
+          <Link href="/" style={{ color: "var(--text)", fontSize: 14, fontWeight: 600, textDecoration: "none" }}>← Back</Link>
         </div>
-        <span style={{ fontWeight: 700, fontSize: 22, color: "var(--text)" }}>Taskify</span>
-      </div>
-
-      <div style={{ textAlign: "center", marginBottom: 36 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>
+        <div>
+          <h1 className="page-title">
           {step === "wallet" ? "Sign in or sign up" : step === "identity" ? "Set up your profile" : step === "role" ? "Choose your starting role" : "Confirm & register"}
         </h1>
-        <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", margin: 0 }}>
+        <p style={{ fontSize: 15, color: "var(--text-dim)", maxWidth: 460, margin: 0 }}>
           {step === "wallet" ? "Use email, Google, or a wallet you already have. You get a Mezo address that identifies you on Taskify." : step === "identity" ? "This information verifies your identity and isn't shared publicly." : step === "role" ? "Pick how you'll mostly use Taskify. You can change it any time in Settings, and it never limits what you can do." : ""}
         </p>
-      </div>
-
-      {/* Step indicators */}
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 40 }}>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         {STEPS.map((s, i) => (
           <div key={s} style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <StepDot label={String(i + 1)} active={step === s} done={stepIdx > i} />
@@ -301,22 +292,24 @@ function RegisterPageInner() {
             )}
           </div>
         ))}
-      </div>
+        </div>
+      </aside>
 
+      <main className="register-main">
       {/* ── Step: Wallet ── */}
       {step === "wallet" && (
         <div style={{ width: "100%", maxWidth: 440, textAlign: "center" }}>
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 20, padding: 32, marginBottom: 20 }}>
+          <div className="panel" style={{ padding: 32, marginBottom: 20 }}>
             <div style={{ display: "flex", justifyContent: "center", color: "var(--text-faint)", marginBottom: 20 }}><IconLock size={44} /></div>
             <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--text)", margin: "0 0 12px" }}>Not signed in</h2>
-            <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, margin: "0 0 24px" }}>
+            <p style={{ fontSize: 14, color: "var(--text-dim)", lineHeight: 1.7, margin: "0 0 24px" }}>
               Sign in with email or Google and we'll create a wallet for you, or connect one you already own. Your wallet address becomes your permanent identity on Taskify.
             </p>
-            <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px", borderRadius: 12, border: "none", cursor: "pointer" }}>
+            <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 15, padding: "14px", borderRadius: 12, border: "none", cursor: "pointer" }}>
               Continue with email, Google or a wallet →
             </button>
           </div>
-          <div style={{ fontSize: 12, color: "color-mix(in srgb, var(--text-faint) 50%, transparent)", lineHeight: 1.6 }}>
+          <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
             Supports email, Google, MetaMask, Rabby, and WalletConnect wallets. If you connect a wallet, you'll link a Google account next; it's what we use to email you about your tasks. Email and Google sign-ins use that account automatically.
           </div>
         </div>
@@ -329,12 +322,12 @@ function RegisterPageInner() {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "color-mix(in srgb, var(--success) 6%, transparent)", border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)", borderRadius: 10, padding: "10px 16px" }}>
               <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--success)", flexShrink: 0 }} />
               <span style={{ fontSize: 13, color: "var(--text-dim)" }}>Connected</span>
-              <code style={{ fontSize: 13, fontWeight: 600, color: "var(--success)", letterSpacing: "0.01em" }}>{address}</code>
+              <code style={{ fontSize: 13, fontWeight: 600, color: "var(--success)", minWidth: 0, overflowWrap: "anywhere" }}>{address}</code>
             </div>
           )}
 
           {/* Google — required Taskify identity; its email doubles as your notification email */}
-          <div style={{ background: "var(--surface)", border: `1px solid ${googleVerified ? "color-mix(in srgb, var(--success) 25%, transparent)" : "var(--border)"}`, borderRadius: 16, padding: 24, transition: "border-color 0.2s" }}>
+          <div style={{ background: "var(--surface)", border: `2px solid ${googleVerified ? "color-mix(in srgb, var(--success) 40%, transparent)" : "transparent"}`, borderRadius: "var(--radius-lg)", padding: 24, transition: "border-color 0.2s" }}>
             {!googleVerified ? (
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 16 }}>
                 <div style={{ width: 52, height: 52, borderRadius: 14, background: "var(--surface-2)", border: "1px solid var(--border-strong)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -401,7 +394,7 @@ function RegisterPageInner() {
               disabled={!hasIdentity}
               onClick={() => setStep("role")}
               className="btn-motion"
-              style={{ width: "100%", background: hasIdentity ? "var(--primary)" : "var(--border)", color: hasIdentity ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 15, padding: "14px", borderRadius: 12, border: "none", cursor: hasIdentity ? "pointer" : "not-allowed" }}>
+              style={{ width: "100%", background: hasIdentity ? "var(--primary)" : "var(--border-strong)", color: hasIdentity ? "var(--on-primary)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 15, padding: "14px", borderRadius: 12, border: "none", cursor: hasIdentity ? "pointer" : "not-allowed" }}>
               Continue →
             </button>
           </div>
@@ -412,15 +405,15 @@ function RegisterPageInner() {
       {step === "role" && (
         <div style={{ width: "100%", maxWidth: 680, display: "flex", flexDirection: "column", gap: 16 }}>
           {ROLE_OPTIONS.map(r => (
-            <button key={r.id} onClick={() => setRole(r.id)} className="card-hover"
-              style={{ background: role === r.id ? r.bg : "var(--surface)", border: `1px solid ${role === r.id ? r.color + "50" : "var(--border)"}`, borderRadius: 16, padding: "20px 24px", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: 20 }}>
+            <button key={r.id} aria-pressed={role === r.id} onClick={() => setRole(r.id)} className="card-hover"
+              style={{ background: role === r.id ? r.bg : "var(--surface)", border: `2px solid ${role === r.id ? r.color : "transparent"}`, borderRadius: "var(--radius-lg)", padding: "20px 24px", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: 20 }}>
               <div style={{ width: 48, height: 48, borderRadius: 12, background: r.bg, border: `1px solid ${r.color}30`, display: "flex", alignItems: "center", justifyContent: "center", color: r.color, flexShrink: 0 }}><r.icon size={22} /></div>
               <div style={{ flex: 1 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
                   <span style={{ fontSize: 17, fontWeight: 700, color: "var(--text)" }}>{r.title}</span>
                   <span style={{ fontSize: 11, fontWeight: 600, color: r.color, background: r.bg, padding: "2px 8px", borderRadius: 4, border: `1px solid ${r.color}30` }}>{r.subtitle}</span>
                 </div>
-                <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", margin: 0, lineHeight: 1.6 }}>{r.desc}</p>
+                <p style={{ fontSize: 13, color: "var(--text-dim)", margin: 0, lineHeight: 1.6 }}>{r.desc}</p>
               </div>
               <div style={{ width: 20, height: 20, borderRadius: "50%", border: `2px solid ${role === r.id ? r.color : "var(--border-strong)"}`, background: role === r.id ? r.color : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 {role === r.id && <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--bg)" }} />}
@@ -439,8 +432,8 @@ function RegisterPageInner() {
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {TIERS.map(tier => (
-                  <button key={tier.id} onClick={() => setExperienceLevel(tier.id)} className="btn-motion"
-                    style={{ background: experienceLevel === tier.id ? tier.bg : "var(--surface)", border: `1px solid ${experienceLevel === tier.id ? tier.color + "50" : "var(--border)"}`, borderRadius: 10, padding: "12px 16px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "all 0.15s" }}>
+                  <button key={tier.id} aria-pressed={experienceLevel === tier.id} onClick={() => setExperienceLevel(tier.id)} className="btn-motion"
+                    style={{ background: experienceLevel === tier.id ? tier.bg : "var(--surface)", border: `2px solid ${experienceLevel === tier.id ? tier.color : "transparent"}`, borderRadius: "var(--radius-md)", padding: "12px 16px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "all 0.15s" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <div style={{ width: 30, height: 30, borderRadius: 8, background: tier.bg, border: `1px solid ${tier.color}30`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, color: tier.color }}>{tier.id}</div>
                       <div style={{ textAlign: "left" }}>
@@ -461,7 +454,7 @@ function RegisterPageInner() {
               disabled={!role || experienceLevel < 0}
               onClick={() => setStep("confirm")}
               className="btn-motion"
-              style={{ flex: 2, background: (role && experienceLevel >= 0) ? "var(--primary)" : "var(--border)", color: (role && experienceLevel >= 0) ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 15, padding: "13px", borderRadius: 12, border: "none", cursor: (role && experienceLevel >= 0) ? "pointer" : "not-allowed" }}>
+              style={{ flex: 2, background: (role && experienceLevel >= 0) ? "var(--primary)" : "var(--border-strong)", color: (role && experienceLevel >= 0) ? "var(--on-primary)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 15, padding: "13px", borderRadius: 12, border: "none", cursor: (role && experienceLevel >= 0) ? "pointer" : "not-allowed" }}>
               Review →
             </button>
           </div>
@@ -471,8 +464,8 @@ function RegisterPageInner() {
       {/* ── Step: Confirm ── */}
       {step === "confirm" && selectedRole && (
         <div style={{ width: "100%", maxWidth: 480 }}>
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 28, marginBottom: 20 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 20 }}>Registration Summary</div>
+          <div className="panel" style={{ marginBottom: 20 }}>
+            <h2 className="panel-title">Registration summary</h2>
             {[
               { label: "Email", value: googleEmail },
               { label: "Role", value: selectedRole.title },
@@ -502,12 +495,13 @@ function RegisterPageInner() {
           <div style={{ display: "flex", gap: 10 }}>
             <button onClick={() => setStep("role")} className="btn-motion" style={{ flex: 1, background: "transparent", border: "1px solid var(--border)", color: "var(--text-muted)", fontWeight: 600, fontSize: 15, padding: "13px", borderRadius: 12, cursor: "pointer" }}>← Back</button>
             <button onClick={handleRegister} disabled={submitting} className="btn-motion"
-              style={{ flex: 2, background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "13px", borderRadius: 12, border: "none", cursor: submitting ? "not-allowed" : "pointer", opacity: submitting ? 0.7 : 1 }}>
+              style={{ flex: 2, background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 15, padding: "13px", borderRadius: 12, border: "none", cursor: submitting ? "not-allowed" : "pointer", opacity: submitting ? 0.7 : 1 }}>
               {submitting ? "Registering…" : "Register on Mezo →"}
             </button>
           </div>
         </div>
       )}
+      </main>
     </div>
   );
 }

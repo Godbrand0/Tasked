@@ -1,5 +1,6 @@
 "use client";
 
+import Select from "@/components/ui/Select";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import TaskCard from "@/components/ui/TaskCard";
@@ -31,7 +32,7 @@ export default function TasksPage() {
   const [tierFilter, setTierFilter] = useState<number | null>(null);
   const [fundingFilter, setFundingFilter] = useState<"all" | "self" | "grant">("all");
   const [kindFilter, setKindFilter] = useState<"all" | "development" | "community">("all");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sort, setSort] = useState<"new" | "soon" | "reward">("new");
 
   const { data: allOnchainTasks, isLoading: tasksLoading } = useAllTasks();
   // Tasks held for review or removed by an admin stay off the board.
@@ -63,95 +64,50 @@ export default function TasksPage() {
     if (tierFilter !== null && t.kind === "development" && (t.experienceMin > tierFilter || t.experienceMax < tierFilter)) return false;
     if (fundingFilter !== "all" && t.fundingType !== fundingFilter) return false;
     return true;
-  });
+  }).sort((a, b) =>
+    sort === "reward" ? Number(b.amount) - Number(a.amount)
+    : sort === "soon" ? a.deadline - b.deadline
+    : b.createdAt - a.createdAt
+  );
 
   const activeFilterCount = [statusFilter !== DEFAULT_STATUS_FILTER, kindFilter !== "all", tierFilter !== null, fundingFilter !== "all"].filter(Boolean).length;
   // Role is only an identity label: any registered wallet can post, apply
   // and join. The only per-task exclusion is your own task.
   const canParticipate = connected && isRegistered;
+  const openCount = tasks.filter(t => t.status === "OPEN").length;
 
   return (
     <PageShell>
-      {/* Header */}
-      <div className="tasks-page-header" style={{ padding: "40px 24px 32px", borderBottom: "1px solid transparent", borderImage: "linear-gradient(90deg, transparent, var(--border) 15%, var(--border) 85%, transparent) 1" }}>
-        <Container style={{ padding: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
-            <div>
-              <h1 className="tasks-page-title" style={{ fontSize: 32, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>Browse Bounties</h1>
-              <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", margin: 0 }}>
-                {tasks.filter(t => t.status === "OPEN").length} open tasks · matched automatically by experience
-              </p>
-            </div>
-            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-              {canParticipate && <Button href="/create">+ Post a Task</Button>}
-            </div>
+      <main className="board">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
+          <div>
+            <h1>Find work</h1>
+            <p style={{ fontSize: 15, color: "var(--text-dim)", margin: "8px 0 0" }}>
+              {tasksLoading ? "Loading bounties…" : `${openCount} open ${openCount === 1 ? "bounty" : "bounties"}`}
+            </p>
           </div>
-        </Container>
-      </div>
+          {canParticipate && <Button href="/create">Post a task</Button>}
+        </div>
 
-      <div className="tasks-layout grid grid-cols-1 md:grid-cols-[260px_1fr]" style={{ maxWidth: 1200, margin: "0 auto", alignItems: "start" }}>
-        {/* Sidebar filters */}
-        <aside className="filters" data-open={filtersOpen}>
-          {/* Search */}
-          <div className="filters-search">
-            <div style={{ position: "relative" }}>
-              <svg style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="2">
-                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tasks, tags…"
-                style={{ width: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px 10px 36px", fontSize: 14, color: "var(--text)", outline: "none", boxSizing: "border-box" }}
-                onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-                onBlur={e => (e.target.style.borderColor = "var(--border)")} />
-            </div>
+        <input className="board-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search bounties or tags" aria-label="Search bounties or tags" />
+
+        <div className="board-controls">
+          <div>
+            {([["all", "All"], ["development", "Development"], ["community", "Community"]] as const).map(([value, label]) => (
+              <button key={value} type="button" className="chip" aria-pressed={kindFilter === value} onClick={() => setKindFilter(value)}>{label}</button>
+            ))}
           </div>
-
-          <button type="button" className="filters-toggle" onClick={() => setFiltersOpen(o => !o)} aria-expanded={filtersOpen}>
-            <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ transform: filtersOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }}><polyline points="6 9 12 15 18 9" /></svg>
-          </button>
-
-          <div className="filters-body">
-          {/* Status */}
-          <FilterGroup label="Status">
-            <FilterSelect value={statusFilter} onChange={setStatusFilter}>
-              {STATUS_FILTERS.map(s => <option key={s} value={s}>{s}</option>)}
-            </FilterSelect>
-          </FilterGroup>
-
-          {/* Task type */}
-          <FilterGroup label="Task Type">
-            <FilterSelect value={kindFilter} onChange={v => setKindFilter(v as typeof kindFilter)}>
-              <option value="all">All Tasks</option>
-              <option value="development">Development</option>
-              <option value="community">Community</option>
-            </FilterSelect>
-          </FilterGroup>
-
-          {/* Experience — development-only concept */}
-          <FilterGroup label="Experience Level">
-            <FilterSelect value={tierFilter === null ? "all" : String(tierFilter)} onChange={v => setTierFilter(v === "all" ? null : Number(v))}>
-              <option value="all">All Levels</option>
-              {TIERS.map(tier => <option key={tier.id} value={tier.id}>{tier.label}</option>)}
-            </FilterSelect>
-          </FilterGroup>
-
-          {/* Funding */}
-          <FilterGroup label="Funding">
-            <FilterSelect value={fundingFilter} onChange={v => setFundingFilter(v as typeof fundingFilter)}>
-              <option value="all">All</option>
-              <option value="self">Self-Funded</option>
-              <option value="grant">Grant-Funded</option>
-            </FilterSelect>
-          </FilterGroup>
+          <div>
+            <Select variant="pill" label="Status" value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTERS.map(v => ({ value: v, label: v === "All" ? "Any status" : v }))} />
+            <Select variant="pill" label="Experience level" value={tierFilter === null ? "all" : String(tierFilter)} onChange={v => setTierFilter(v === "all" ? null : Number(v))} options={[{ value: "all", label: "Any level" }, ...TIERS.map(tier => ({ value: String(tier.id), label: tier.label }))]} />
+            <Select variant="pill" label="Funding" value={fundingFilter} onChange={v => setFundingFilter(v as typeof fundingFilter)} options={[{ value: "all", label: "Any funding" }, { value: "self", label: "Self-funded" }, { value: "grant", label: "Grant-funded" }]} />
+            <Select variant="pill" label="Sort by" value={sort} onChange={v => setSort(v as typeof sort)} options={[{ value: "new", label: "Newest" }, { value: "soon", label: "Ending soon" }, { value: "reward", label: "Biggest reward" }]} />
           </div>
-        </aside>
+        </div>
 
-        {/* Task grid */}
-        <main>
+        <div className="board-list">
           {tasksLoading ? (
-            <div className="task-grid" style={{ display: "grid", gap: 20 }}>
-              {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
-            </div>
+            Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
           ) : filtered.length === 0 ? (
             statusFilter === DEFAULT_STATUS_FILTER && !search && activeFilterCount === 0 ? (
               <EmptyState
@@ -165,46 +121,24 @@ export default function TasksPage() {
               <EmptyState size="lg" icon={IconSearch} title="No tasks match your filters" description="Try adjusting your search or filters" />
             )
           ) : (
-            <div className="task-grid" style={{ display: "grid", gap: 20 }}>
-              {filtered.map(task => {
-                const showAction = task.status === "OPEN" && canParticipate && task.creator.toLowerCase() !== viewerAddress?.toLowerCase();
-                return (
+            filtered.map(task => {
+              const showAction = task.status === "OPEN" && canParticipate && task.creator.toLowerCase() !== viewerAddress?.toLowerCase();
+              return (
                 <div key={task.id} style={{ position: "relative" }}>
                   <TaskCard task={task} creatorAvatarUrl={profilesByAddress?.[task.creator.toLowerCase()]?.avatarUrl ?? undefined} reserveActionSpace={showAction} />
-                  {/* Quick-action badge on open tasks — apply (dev) or join (community), for anyone but the task's own creator */}
+                  {/* Apply (development) or join (community), for anyone but the task's own creator */}
                   {showAction && (
-                    <div style={{ position: "absolute", bottom: 20, right: 20 }}>
-                      <Link href={`/tasks/${task.id}`} className="btn-motion"
-                        style={{ background: "var(--primary)", color: "var(--bg)", fontSize: 12, fontWeight: 700, padding: "6px 14px", borderRadius: 8, textDecoration: "none", display: "inline-block", boxShadow: "0 2px 10px color-mix(in srgb, var(--primary) 35%, transparent)" }}>
-                        {task.kind === "community" ? "Join →" : "Apply →"}
-                      </Link>
-                    </div>
+                    <Link href={`/tasks/${task.id}`} className="btn-motion"
+                      style={{ position: "absolute", bottom: 20, right: 24, background: "var(--primary)", color: "var(--on-primary)", fontSize: 13, fontWeight: 700, padding: "8px 18px", borderRadius: "var(--radius-sm)", textDecoration: "none" }}>
+                      {task.kind === "community" ? "Join →" : "Apply →"}
+                    </Link>
                   )}
                 </div>
-                );
-              })}
-            </div>
+              );
+            })
           )}
-        </main>
-      </div>
+        </div>
+      </main>
     </PageShell>
-  );
-}
-
-function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ marginBottom: 16 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>{label}</div>
-      {children}
-    </div>
-  );
-}
-
-function FilterSelect({ value, onChange, children }: { value: string; onChange: (v: string) => void; children: React.ReactNode }) {
-  return (
-    <select value={value} onChange={e => onChange(e.target.value)}
-      style={{ width: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px", fontSize: 14, color: "var(--text)", outline: "none", cursor: "pointer", boxSizing: "border-box" }}>
-      {children}
-    </select>
   );
 }

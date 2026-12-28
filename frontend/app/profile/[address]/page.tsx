@@ -2,11 +2,10 @@
 
 import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
+import PageShell from "@/components/ui/PageShell";
+import { DashHero, HeroBadge, Notice, Panel, TaskRow } from "@/components/ui/Dashboard";
 import Avatar from "@/components/ui/Avatar";
-import { Badge, TierBadge, StatusBadge } from "@/components/ui/Badge";
 import LoadingState from "@/components/ui/LoadingState";
-import EmptyState from "@/components/ui/EmptyState";
 import SocialLinksCard from "@/components/ui/SocialLinksCard";
 import Address from "@/components/ui/Address";
 import { formatAddress } from "@/lib/wallet-context";
@@ -56,180 +55,101 @@ export default function ProfilePage({ params }: { params: Promise<{ address: str
 
   if (userLoading) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-        <Navbar />
-        <div style={{ maxWidth: 600, margin: "100px auto", padding: "0 24px" }}>
+      <PageShell>
+        <div className="page" style={{ maxWidth: 600 }}>
           <LoadingState size="lg" label="Loading profile…" />
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   if (!user.role) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-        <Navbar />
-        <div style={{ maxWidth: 600, margin: "100px auto", padding: "0 24px" }}>
-          <EmptyState
-            size="lg"
-            icon={IconUser}
-            title="Not registered"
-            description={address}
-            action={<Link href="/leaderboard" className="btn-motion" style={{ color: "var(--primary)", textDecoration: "none", fontSize: 13 }}>← Back to leaderboard</Link>}
-          />
-        </div>
-      </div>
+      <PageShell>
+        <Notice icon={<IconUser size={44} />} title="Not registered">
+          <p className="page-lead" style={{ overflowWrap: "anywhere" }}>{address}</p>
+          <Link href="/leaderboard" className="solid btn-motion">Back to leaderboard</Link>
+        </Notice>
+      </PageShell>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <Navbar />
+    <PageShell>
+      <div className="page">
+        <DashHero
+          avatar={avatarUrl}
+          avatarAlt={displayName}
+          eyebrow={<span style={{ fontFamily: "var(--font-geist-mono)", overflowWrap: "anywhere" }}><Address value={address}>{address}</Address></span>}
+          title={user.username || <Address value={address} />}
+          badges={<>
+            <HeroBadge>{user.role === 1 ? ROLE_LABELS.creator : ROLE_LABELS.contributor}</HeroBadge>
+            {githubVerified && <HeroBadge>✓ GitHub Verified</HeroBadge>}
+            <HeroBadge>Tier {tier.id} · {tier.label}</HeroBadge>
+            {standing && (
+              <span title={standing === "blocked" ? "Taskify has blocked this creator from posting tasks" : "Taskify has received reports that this creator didn't pay as promised"}
+                style={{ padding: "3px 12px", borderRadius: 99, background: "#FFFFFF", color: "#B8253E", fontSize: 12, fontWeight: 700 }}>
+                {standing === "blocked" ? "Blocked creator" : "Reported for non-payment"}
+              </span>
+            )}
+          </>}
+          actions={[]}
+          stats={[
+            { label: "Tasks completed", value: user.tasksCompleted },
+            { label: "Total earned", value: formatEarnedBreakdown(completedTasks) },
+          ]}
+        />
 
-      <div style={{ maxWidth: 960, margin: "0 auto", padding: "40px 24px" }}>
-        {/* Profile header */}
-        <div style={{ background: "linear-gradient(135deg, var(--surface) 0%, var(--bg-alt) 100%)", border: "1px solid var(--border)", borderRadius: 20, padding: "40px 40px 32px", marginBottom: 32, position: "relative", overflow: "hidden" }}>
-          <div style={{ position: "absolute", top: -80, right: -80, width: 300, height: 300, background: `radial-gradient(ellipse, ${tier.color}10 0%, transparent 70%)`, pointerEvents: "none" }} />
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 24, flexWrap: "wrap" }}>
-            {/* Avatar */}
-            <Avatar src={avatarUrl} alt={displayName} size={80} radius={20} fontSize={32} gradient={`linear-gradient(135deg, ${tier.color}, var(--secondary))`} />
-            <div style={{ flex: 1 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
-                <h1 style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", margin: 0 }}>{user.username || <Address value={address} />}</h1>
-                <Badge color={user.role === 1 ? "orange" : "purple"}>{user.role === 1 ? ROLE_LABELS.creator : ROLE_LABELS.contributor}</Badge>
-                {githubVerified && <Badge color="green">✓ GitHub Verified</Badge>}
-                <TierBadge tier={user.experienceLevel} />
-                {standing && (
-                  <span title={standing === "blocked" ? "Taskify has blocked this creator from posting tasks" : "Taskify has received reports that this creator didn't pay as promised"}>
-                    <Badge color="red">{standing === "blocked" ? "Blocked creator" : "Reported for non-payment"}</Badge>
-                  </span>
-                )}
-              </div>
-              <div style={{ fontSize: 13, color: "var(--text-dim)", fontFamily: "var(--font-geist-mono)", marginBottom: 14 }}><Address value={address}>{address}</Address></div>
-              <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-                {[
-                  { label: "Tasks Completed",  value: String(user.tasksCompleted),        color: "var(--success)" },
-                  { label: "Total Earned",     value: formatEarnedBreakdown(completedTasks), color: "var(--primary)" },
-                ].map(({ label, value, color }) => (
-                  <div key={label}>
-                    <div style={{ fontSize: 20, fontWeight: 800, color, marginBottom: 2 }}>{value}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px]" style={{ gap: 28, alignItems: "start" }}>
-          <div>
-            {/* Completed tasks */}
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24, marginBottom: 24 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>
-                Completed Bounties ({user.tasksCompleted})
-              </div>
+        <div className="page-columns">
+          <div className="stack">
+            <Panel title="Completed bounties" aside={user.tasksCompleted}>
               {completedTasks.length === 0 ? (
-                <div style={{ textAlign: "center", padding: "28px 0", color: "var(--text-dim)", fontSize: 14 }}>
-                  Completed tasks will appear here
-                </div>
+                <div style={{ textAlign: "center", padding: "28px 0", color: "var(--text-dim)", fontSize: 14 }}>Completed tasks will appear here</div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-                  {completedTasks.map((task, i) => (
-                    <Link key={task.id} href={`/tasks/${task.id}`} className="task-row" style={{ textDecoration: "none" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 0", borderBottom: i < completedTasks.length - 1 ? "1px solid var(--border)" : "none" }}>
-                        <div>
-                          <div className="task-title" style={{ fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 3, transition: "color var(--duration-fast) ease" }}>{task.title}</div>
-                          <div style={{ fontSize: 12, color: "var(--success)", fontWeight: 600 }}>{formatMUSD(task.amount)} {task.token}</div>
-                        </div>
-                        <StatusBadge status={task.status} />
-                      </div>
-                    </Link>
-                  ))}
+                <div className="stack" style={{ gap: 8 }}>
+                  {completedTasks.map((task) => <TaskRow key={task.id} task={task} sub={`${formatMUSD(task.amount)} ${task.token}`} />)}
                 </div>
               )}
-            </div>
+            </Panel>
 
-            {/* Active tasks */}
             {appliedTasks.length > 0 && (
-              <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>Active Tasks</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-                  {appliedTasks.map((task, i) => (
-                    <Link key={task.id} href={`/tasks/${task.id}`} className="task-row" style={{ textDecoration: "none" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "13px 0", borderBottom: i < appliedTasks.length - 1 ? "1px solid var(--border)" : "none" }}>
-                        <div className="task-title" style={{ fontSize: 14, fontWeight: 600, color: "var(--text)", transition: "color var(--duration-fast) ease" }}>{task.title}</div>
-                        <StatusBadge status={task.status} />
-                      </div>
-                    </Link>
-                  ))}
+              <Panel title="Active tasks" aside={appliedTasks.length}>
+                <div className="stack" style={{ gap: 8 }}>
+                  {appliedTasks.map((task) => <TaskRow key={task.id} task={task} sub={`Task #${task.id}`} />)}
                 </div>
-              </div>
+              </Panel>
             )}
           </div>
 
-          {/* Sidebar — on-chain identity */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>Public Profile</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {(
-                  <>
-                    <div>
-                      <div style={{ fontSize: 11, color: "var(--text-dim)", marginBottom: 4 }}>Experience Tier</div>
-                      <TierBadge tier={user.experienceLevel} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: "var(--text-dim)", marginBottom: 4 }}>Years Experience</div>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>{tier.years}</div>
-                    </div>
-                  </>
-                )}
-                <div>
-                  <div style={{ fontSize: 11, color: "var(--text-dim)", marginBottom: 4 }}>GitHub</div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: githubVerified ? "var(--success)" : "var(--text-dim)" }}>
-                    {githubVerified ? `@${githubHandleOffchain || displayName}` : "Not verified"}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 11, color: "var(--text-dim)", marginBottom: 4 }}>Registered</div>
-                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontFamily: "var(--font-geist-mono)" }}>
-                    {user.registeredAt > 0 ? new Date(user.registeredAt * 1000).toLocaleDateString() : "N/A"}
-                  </div>
-                </div>
+          <div className="stack">
+            <Panel title="Public profile">
+              <div className="stack" style={{ gap: 10 }}>
+                <div className="kv"><span>Experience tier</span><span>{tier.label}</span></div>
+                <div className="kv"><span>Years of experience</span><span>{tier.years}</span></div>
+                <div className="kv"><span>GitHub</span><span>{githubVerified ? `@${githubHandleOffchain || displayName}` : "Not verified"}</span></div>
+                <div className="kv"><span>Registered</span><span>{user.registeredAt > 0 ? new Date(user.registeredAt * 1000).toLocaleDateString() : "N/A"}</span></div>
               </div>
-            </div>
+            </Panel>
 
-            {/* Experience breakdown */}
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>Earnings Breakdown</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                  <span style={{ color: "var(--text-dim)" }}>Total Earned</span>
-                  <span style={{ color: "var(--primary)", fontWeight: 700 }}>{formatEarnedBreakdown(completedTasks)}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                  <span style={{ color: "var(--text-dim)" }}>Tasks Completed</span>
-                  <span style={{ color: "var(--text)", fontWeight: 600 }}>{user.tasksCompleted}</span>
-                </div>
+            <Panel title="Earnings breakdown">
+              <div className="stack" style={{ gap: 10 }}>
+                <div className="kv"><span>Total earned</span><span>{formatEarnedBreakdown(completedTasks)}</span></div>
+                <div className="kv"><span>Tasks completed</span><span>{user.tasksCompleted}</span></div>
                 {Object.entries(earnedByToken(completedTasks)).map(([token, amt]) => (
-                  <div key={token} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                    <span style={{ color: "var(--text-dim)" }}>Avg per task ({token})</span>
-                    <span style={{ color: "var(--text)", fontWeight: 600 }}>
-                      {formatMUSD(amt / completedTasks.filter(t => t.token === token).length)} {token}
-                    </span>
+                  <div key={token} className="kv">
+                    <span>Avg per task ({token})</span>
+                    <span>{formatMUSD(amt / completedTasks.filter(t => t.token === token).length)} {token}</span>
                   </div>
                 ))}
               </div>
-            </div>
+            </Panel>
 
             <SocialLinksCard />
 
-            <Link href="/leaderboard" className="btn-motion" style={{ textAlign: "center", color: "var(--text-dim)", fontSize: 13, textDecoration: "none", padding: "12px", border: "1px solid var(--border)", borderRadius: 10 }}>
-              View Full Leaderboard →
-            </Link>
+            <Link href="/leaderboard" className="chip" style={{ textAlign: "center", textDecoration: "none" }}>View full leaderboard</Link>
           </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

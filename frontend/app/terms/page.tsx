@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DocPage, { slug } from "@/components/ui/DocPage";
 
 const EFFECTIVE_DATE = "September 21, 2026";
 
@@ -99,41 +100,28 @@ const SECTIONS: { title: string; body: string[] }[] = [
 
 export default function TermsPage() {
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <div style={{ maxWidth: 720, margin: "0 auto", padding: "56px 24px 96px" }}>
-        <Link href="/" style={{ color: "var(--text-dim)", fontSize: 14, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 32 }}>
-          ← Back to Taskify
-        </Link>
-
-        <h1 style={{ fontSize: 34, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>
-          Terms &amp; Conditions
-        </h1>
-        <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 40px" }}>Effective {EFFECTIVE_DATE}</p>
-
-        <div style={{ background: "var(--surface)", border: "1px solid color-mix(in srgb, var(--primary) 16%, transparent)", borderRadius: 14, padding: "18px 22px", marginBottom: 40, fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7 }}>
-          Taskify is a non-custodial protocol: no one can take funds out of your escrow. But the contract <strong>is</strong> upgradeable, and upgrade authority is held by a 2-of-3 multisig — see Section 11 below. Nothing here is financial or legal advice, and no one can reverse a confirmed on-chain transaction on your behalf. Read this in full before connecting a wallet.
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
-          {SECTIONS.map((section) => (
-            <div key={section.title}>
-              <h2 style={{ fontSize: 17, fontWeight: 700, color: "var(--text)", margin: "0 0 10px" }}>{section.title}</h2>
-              {section.body.map((p, i) => (
-                <p key={i} style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.8, margin: i === 0 ? "0 0 10px" : "10px 0 0" }}>
-                  {p}
-                </p>
-              ))}
-            </div>
-          ))}
-        </div>
-
-        <div style={{ borderTop: "1px solid var(--border)", marginTop: 48, paddingTop: 24 }}>
-          <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-            <Link href="/docs#governance" style={{ color: "var(--primary)", fontSize: 13, textDecoration: "none" }}>Governance &amp; the owner multisig →</Link>
-            <Link href="/faq" style={{ color: "var(--primary)", fontSize: 13, textDecoration: "none" }}>Have questions? See the FAQ →</Link>
-          </div>
-        </div>
+    <DocPage
+      title="Terms & Conditions"
+      lead={<>Effective {EFFECTIVE_DATE}</>}
+      contents={SECTIONS.map((section) => ({ id: slug(section.title), title: section.title }))}
+    >
+      <div className="hint-box" style={{ marginBottom: 32, fontSize: 14 }}>
+        Taskify is a non-custodial protocol: no one can take funds out of your escrow. But the contract <strong>is</strong> upgradeable, and upgrade authority is held by a 2-of-3 multisig — see Section 11 below. Nothing here is financial or legal advice, and no one can reverse a confirmed on-chain transaction on your behalf. Read this in full before connecting a wallet.
       </div>
-    </div>
+
+      {SECTIONS.map((section) => (
+        <section key={section.title} id={slug(section.title)} className="doc-section">
+          <h2 className="panel-title">{section.title}</h2>
+          <div className="prose">
+            {section.body.map((p, i) => <p key={i}>{p}</p>)}
+          </div>
+        </section>
+      ))}
+
+      <div className="doc-links">
+        <Link href="/docs#governance">Governance &amp; the owner multisig</Link>
+          <Link href="/faq">Have questions? See the FAQ</Link>
+      </div>
+    </DocPage>
   );
 }

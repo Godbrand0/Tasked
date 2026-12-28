@@ -21,12 +21,9 @@ import {
   type SkimConfig, type SkimDeposit, type SkimQuote,
 } from "@/lib/skim";
 
-const card: React.CSSProperties = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24 };
+const card: React.CSSProperties = { background: "var(--surface)", borderRadius: "var(--radius-lg)", padding: 24 };
 const label: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 6, display: "block" };
-const input: React.CSSProperties = {
-  width: "100%", boxSizing: "border-box", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10,
-  padding: "12px 14px", fontSize: 16, color: "var(--text)", outline: "none", fontFamily: "var(--font-geist-mono)",
-};
+const input: React.CSSProperties = { fontFamily: "var(--font-geist-mono)" };
 const primaryBtn = (disabled: boolean): React.CSSProperties => ({
   background: "var(--primary)", color: "var(--on-primary)", border: "none", fontWeight: 700, fontSize: 15, padding: 14, borderRadius: 10,
   cursor: disabled ? "not-allowed" : "pointer", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, opacity: disabled ? 0.6 : 1, width: "100%",
@@ -301,7 +298,7 @@ export default function SkimWithdraw({ address }: { address: string }) {
                 </button>
               </div>
               <input id="skim-amount" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => setTouched((s) => ({ ...s, amount: true }))}
-                placeholder={`${musd?.min} – ${musd?.max}`} inputMode="decimal" autoComplete="off" style={input} />
+                placeholder={`${musd?.min} – ${musd?.max}`} inputMode="decimal" autoComplete="off" className="control" style={input} />
               {touched.amount && amountError && <FieldError>{amountError}</FieldError>}
             </div>
 
@@ -316,7 +313,7 @@ export default function SkimWithdraw({ address }: { address: string }) {
                 )}
               </div>
               <input id="skim-to" value={to} onChange={(e) => setTo(e.target.value)} onBlur={() => setTouched((s) => ({ ...s, to: true }))}
-                placeholder="0x…" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} style={input} />
+                placeholder="0x…" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} className="control" style={input} />
               {touched.to && !recipient.ok && <FieldError>{recipient.error}</FieldError>}
               <p style={{ fontSize: 12, color: "var(--text-dim)", margin: "6px 0 0", lineHeight: 1.5 }}>
                 {ownAddress
@@ -326,7 +323,7 @@ export default function SkimWithdraw({ address }: { address: string }) {
             </div>
 
             {parsed.ok && !amountError && (
-              <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "12px 14px", fontSize: 14 }}>
+              <div style={{ background: "var(--bg)", borderRadius: "var(--radius-md)", padding: "14px 16px", fontSize: 14 }}>
                 {quoting && !quote ? <span style={{ color: "var(--text-dim)", display: "flex", gap: 8, alignItems: "center" }}><IconSpinner size={14} /> Getting a quote…</span>
                   : quoteError ? <span style={{ color: "var(--danger)" }}>{quoteError}</span>
                   : quote ? (

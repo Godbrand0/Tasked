@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import Address from "@/components/ui/Address";
 import { IconGithub, IconShield } from "@/components/icons";
@@ -81,7 +80,7 @@ export default function SiteFooter() {
     <footer style={{ borderTop: "1px solid var(--border)", background: "var(--bg-alt)", marginTop: "auto" }}>
       {/* Standing safety notice: shown on every page, every time */}
       <div style={{ background: "color-mix(in srgb, var(--gold) 9%, transparent)", borderBottom: "1px solid color-mix(in srgb, var(--gold) 22%, transparent)" }}>
-        <div className="page-container" style={{ maxWidth: 1200, margin: "0 auto", padding: "12px 24px", display: "flex", gap: 10, alignItems: "flex-start" }}>
+        <div className="page-container" style={{ padding: "12px var(--gutter)", display: "flex", gap: 10, alignItems: "flex-start" }}>
           <span style={{ color: "var(--gold)", flexShrink: 0, marginTop: 1 }}><IconShield size={16} /></span>
           <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6, color: "var(--text-muted)", textAlign: "left" }}>
             <strong style={{ color: "var(--text)" }}>Stay safe.</strong> Taskify will never ask for your seed phrase or private key, and
@@ -91,16 +90,11 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      <div className="page-container" style={{ maxWidth: 1200, margin: "0 auto", padding: "44px 24px 28px" }}>
+      <div className="page-container" style={{ padding: "44px var(--gutter) 28px" }}>
         <div className="site-footer-grid">
           {/* Brand */}
           <div className="site-footer-brand">
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-              <div style={{ width: 32, height: 32, borderRadius: 8, overflow: "hidden", position: "relative", flexShrink: 0 }}>
-                <Image src="/logo.jpg" alt="Taskify" fill sizes="32px" style={{ objectFit: "cover" }} />
-              </div>
-              <span style={{ fontWeight: 700, fontSize: 18, color: "var(--text)" }}>Taskify</span>
-            </div>
+            <div style={{ marginBottom: 12 }}><Link href="/" className="wordmark" style={{ textDecoration: "none" }}>taskify</Link></div>
             <p style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.7, maxWidth: 300, margin: "0 0 14px", textAlign: "left" }}>
               The trustless bounty board for the Mezo community: secure escrow, community grants, and tasks anyone can do.
             </p>

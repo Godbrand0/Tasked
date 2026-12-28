@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "wagmi";
 import { formatUnits } from "viem";
-import Navbar from "@/components/Navbar";
+import PageShell from "@/components/ui/PageShell";
+import { Notice } from "@/components/ui/Dashboard";
 import { Badge } from "@/components/ui/Badge";
 import { formatMUSD, MUSD_DECIMALS } from "@/lib/constants";
 import { useWallet } from "@/lib/wallet-context";
@@ -80,65 +81,59 @@ export default function VotePage() {
   // Gate: must be a registered wallet — any role can be approved to vote.
   if (!connected || !isRegistered) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-        <Navbar />
-        <div style={{ maxWidth: 500, margin: "120px auto", textAlign: "center", padding: "0 24px" }}>
-          <div style={{ display: "flex", justifyContent: "center", color: "var(--text-faint)", marginBottom: 20 }}><IconBallot size={44} /></div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, color: "var(--text)", marginBottom: 12 }}>Grant voting</h1>
-          <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, marginBottom: 28 }}>
+      <PageShell>
+        <Notice icon={<IconBallot size={44} />} title="Grant voting">
+          <p className="page-lead">
             Sign up to vote on grant applications, once approved. See{" "}
             <Link href="/support" style={{ color: "var(--primary)" }}>Support</Link> to deposit into the pool instead.
           </p>
-          <Link href="/register" className="btn-motion" style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px 32px", borderRadius: 12, textDecoration: "none", display: "inline-block" }}>
-            Register →
-          </Link>
-        </div>
-      </div>
+          <Link href="/register" className="solid btn-motion">Register</Link>
+        </Notice>
+      </PageShell>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <Navbar />
-
-      <div style={{ maxWidth: 780, margin: "0 auto", padding: "40px 24px" }}>
-        {/* Header */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 40, flexWrap: "wrap", gap: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div style={{ width: 52, height: 52, borderRadius: 14, background: "linear-gradient(135deg, var(--primary), var(--primary-strong))", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}><IconBallot size={24} /></div>
+    <PageShell>
+      <div className="page">
+        <div className="block-primary dash-hero">
+          <h1>Grant voting</h1>
+          <div style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 4 }}>{user.username || username || (address && <Address value={address} />)}</div>
+          <dl className="dash-stats">
             <div>
-              <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: "0 0 6px" }}>{user.username || username || (address && <Address value={address} />)}</h1>
-              <div style={{ fontSize: 13, color: "var(--text-dim)" }}>
-                Voting power: <strong style={{ color: "var(--success)" }}>{formatVotingWeight(currentWeight)}</strong>
-                {" "}<button onClick={() => refetchWeight()} style={{ background: "none", border: "none", color: "var(--text-dim)", fontSize: 12, textDecoration: "underline", cursor: "pointer", padding: 0 }}>refresh</button>
-                {!canVote && !isApproved && (
-                  <span style={{ marginLeft: 8, color: "var(--text-dim)", fontSize: 12 }}>· voting is pilot-only right now</span>
-                )}
-                {!canVote && isApproved && (
-                  <a href={MEZO_EARN_URL} target="_blank" rel="noreferrer" style={{ marginLeft: 8, color: "var(--primary)", fontSize: 12, textDecoration: "none" }}>
-                    · Lock BTC or MEZO on Mezo Earn to vote →
-                  </a>
-                )}
-              </div>
+              <dt>Your voting power</dt>
+              <dd>{formatVotingWeight(currentWeight)}</dd>
             </div>
+            <div>
+              <dt>Open applications</dt>
+              <dd>{grantTasks.length}</dd>
+            </div>
+          </dl>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 14, fontSize: 13, color: "var(--text-dim)" }}>
+            <button onClick={() => refetchWeight()} style={{ background: "none", border: "none", color: "var(--text)", font: "inherit", textDecoration: "underline", cursor: "pointer", padding: 0 }}>Refresh</button>
+            {!canVote && !isApproved && <span>Voting is pilot-only right now</span>}
+            {!canVote && isApproved && (
+              <a href={MEZO_EARN_URL} target="_blank" rel="noreferrer" style={{ color: "var(--text)" }}>Lock BTC or MEZO on Mezo Earn to vote</a>
+            )}
           </div>
         </div>
-
+        <div className="page-columns">
+          <div style={{ minWidth: 0 }}>
         {actionError && (
           <div style={{ fontSize: 13, color: "var(--danger)", background: "color-mix(in srgb, var(--danger) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger) 19%, transparent)", borderRadius: 10, padding: "10px 14px", marginBottom: 24 }}>
             {actionError}
           </div>
         )}
 
-        <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 20px" }}>Grant Applications</h2>
+        <h2 className="panel-title">Grant applications</h2>
 
         {!canVote && !isApproved && (
-          <div style={{ background: "var(--border)", borderRadius: 12, padding: "14px 16px", marginBottom: 24, fontSize: 13, color: "var(--text-dim)", lineHeight: 1.6 }}>
+          <div className="hint-box" style={{ marginBottom: 16 }}>
             Grant voting is limited to an approved pilot group of veBTC holders right now; reach out if you&apos;d like to be added.
           </div>
         )}
         {!canVote && isApproved && (
-          <div style={{ background: "color-mix(in srgb, var(--primary) 4%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)", borderRadius: 12, padding: "14px 16px", marginBottom: 24, fontSize: 13, color: "var(--primary)", lineHeight: 1.6 }}>
+          <div className="hint-box" style={{ marginBottom: 16 }}>
             Voting weight comes from your veBTC/veMEZO position on{" "}
             <a href={MEZO_EARN_URL} target="_blank" rel="noreferrer" style={{ color: "var(--primary)" }}>Mezo Earn</a>
             ; lock BTC or MEZO there to vote on grant applications.
@@ -146,11 +141,11 @@ export default function VotePage() {
         )}
 
         {grantTasks.length === 0 ? (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14 }}>
+          <div className="panel">
             <EmptyState size="lg" icon={IconBallot} title="No active grant votes right now" />
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          <div className="stack">
             {grantTasks.map(task => {
               const vote = votesById?.[task.id];
               const total = vote ? vote.votesFor + vote.votesAgainst : BigInt(0);
@@ -168,7 +163,7 @@ export default function VotePage() {
               const amountHuman = Number(formatUnits(task.amount, MUSD_DECIMALS));
 
               return (
-                <div key={task.id} style={{ background: "var(--surface)", border: `1px solid ${passed ? "color-mix(in srgb, var(--success) 19%, transparent)" : "color-mix(in srgb, var(--secondary) 19%, transparent)"}`, borderRadius: 16, padding: 24 }}>
+                <div key={task.id} className="panel">
                   {/* Header */}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16, gap: 12 }}>
                     <div style={{ flex: 1 }}>
@@ -178,7 +173,7 @@ export default function VotePage() {
                         {votingClosed && passed && !isExecuted && <Badge color="green">✓ Threshold Reached</Badge>}
                         {isExecuted && <Badge color="green">✓ Executed</Badge>}
                       </div>
-                      <h3 style={{ fontSize: 17, fontWeight: 700, color: "var(--text)", margin: "0 0 8px" }}>{task.title}</h3>
+                      <h3 style={{ fontSize: 19, fontWeight: 600, color: "var(--text)", margin: "0 0 8px", lineHeight: 1.35 }}>{task.title}</h3>
                     </div>
                     <Link href={`/tasks/${task.id}`} className="btn-motion" style={{ fontSize: 12, color: "var(--text-dim)", textDecoration: "none", flexShrink: 0, whiteSpace: "nowrap" }}>
                       View task →
@@ -220,14 +215,14 @@ export default function VotePage() {
                         disabled={executingTaskId === task.id}
                         onClick={() => handleExecute(task.id)}
                         className="btn-motion"
-                        style={{ flex: 1, background: "var(--success)", color: "var(--bg)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: executingTaskId === task.id ? "not-allowed" : "pointer", opacity: executingTaskId === task.id ? 0.7 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                        style={{ flex: 1, background: "var(--success)", color: "#FFFFFF", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: executingTaskId === task.id ? "not-allowed" : "pointer", opacity: executingTaskId === task.id ? 0.7 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
                         {executingTaskId === task.id ? "Confirming…" : <><IconZap size={14} /> Execute Grant</>}
                       </button>
                     </div>
                   ) : (
                     <div>
                       {!canVoteThisTask ? (
-                        <div style={{ background: "var(--border)", borderRadius: 10, padding: "12px 16px", textAlign: "center", fontSize: 13, color: "var(--text-dim)" }}>
+                        <div className="inset" style={{ textAlign: "center", fontSize: 13, color: "var(--text-dim)" }}>
                           {!isApproved
                             ? "Voting is limited to an approved pilot group right now; reach out if you'd like to be added."
                             : currentWeight > BigInt(0)
@@ -271,23 +266,21 @@ export default function VotePage() {
         )}
 
         {/* Voting weight source */}
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24, marginTop: 24 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>Where Voting Weight Comes From</div>
-          <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, marginBottom: 16 }}>
+          </div>
+          <div className="stack lead-on-small">
+        <section className="panel">
+          <h2 className="panel-title">Where voting weight comes from</h2>
+          <p style={{ fontSize: 14, color: "var(--text-dim)", lineHeight: 1.7, margin: 0 }}>
             Taskify doesn&apos;t custody anything for governance. Voting weight is read live from your{" "}
             <strong style={{ color: "var(--text)" }}>veBTC</strong> position on{" "}
             <a href={MEZO_EARN_URL} target="_blank" rel="noreferrer" style={{ color: "var(--primary)" }}>Mezo Earn</a>
             ; lock BTC to mint veBTC, or pair it with a veMEZO lock via Mezo&apos;s Matching Market to boost your weight up to 5x.
             Each grant proposal fixes a snapshot when it opens, so weight acquired after a vote starts doesn&apos;t count toward it.
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-              <span style={{ color: "var(--text-dim)" }}>Your voting power now</span>
-              <span style={{ color: "var(--primary)", fontWeight: 700 }}>{formatVotingWeight(currentWeight)}</span>
-            </div>
+        </section>
           </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

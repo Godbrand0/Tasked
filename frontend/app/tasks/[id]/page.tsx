@@ -836,7 +836,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
     <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
       <Navbar />
 
-      <div style={{ maxWidth: 1160, margin: "0 auto", padding: "40px 24px" }}>
+      <div className="page">
         {/* Breadcrumb */}
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 28, fontSize: 13, color: "var(--text-dim)" }}>
           <Link href="/tasks" style={{ color: "var(--text-dim)", textDecoration: "none", whiteSpace: "nowrap" }}>Tasks</Link>
@@ -849,18 +849,18 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
         )}
 
         {/* Status + title */}
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+        <div className="task-title-block" style={{ marginBottom: 24 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <StatusBadge status={task.status} />
             {isCommunity && <Badge color="blue"><IconMegaphone size={12} /> Community</Badge>}
             {task.fundingType === "grant" && <Badge color="purple">Grant-Funded</Badge>}
             {task.token === "MEZO" && <Badge color="blue">Paid in MEZO</Badge>}
           </div>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginBottom: 16 }}>
-            <h1 style={{ fontSize: 30, fontWeight: 800, color: "var(--text)", margin: 0, lineHeight: 1.25, letterSpacing: "-0.02em" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
+            <h1 style={{ flex: "1 1 320px" }}>
               {task.title}
             </h1>
-            <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+            <div style={{ display: "flex", gap: 8, flexShrink: 0, margin: "14px 0" }}>
               <ShareButton
                 url={absoluteUrl(`/tasks/${task.id}`)}
                 title={`${task.title} — ${formatMUSD(task.amount)} ${task.token} bounty on Taskify`}
@@ -916,9 +916,9 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
         />
 
         {/* 2-column layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px]" style={{ gap: 32, alignItems: "start" }}>
+        <div className="page-columns">
           {/* ── Left: Main content ── */}
-          <div>
+          <div className="stack">
             {/* Description */}
             <Section id="section-description" title="Description">
               {editingDescription ? (
@@ -937,7 +937,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                       onClick={saveDescription}
                       disabled={savingDescription || !descriptionDraft.trim()}
                       className="btn-motion"
-                      style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 13, padding: "8px 18px", borderRadius: 8, border: "none", cursor: savingDescription ? "default" : "pointer", opacity: savingDescription || !descriptionDraft.trim() ? 0.6 : 1 }}
+                      style={{ background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 13, padding: "8px 18px", borderRadius: 8, border: "none", cursor: savingDescription ? "default" : "pointer", opacity: savingDescription || !descriptionDraft.trim() ? 0.6 : 1 }}
                     >
                       {savingDescription ? "Saving…" : "Save"}
                     </button>
@@ -1050,7 +1050,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
 
             {/* Tags */}
             {task.tags && task.tags.length > 0 && (
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 24 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {task.tags.map(tag => <Badge key={tag} color="gray">{tag}</Badge>)}
               </div>
             )}
@@ -1103,23 +1103,17 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                 </div>
               </Section>
             ) : (
-              <Section title="Task Lifecycle">
-                <div style={{ display: "flex", flexDirection: "column" }}>
-                  {LIFECYCLE.map((state, i) => {
-                    const done = i < lifecycleIdx;
-                    const active = i === lifecycleIdx;
-                    const s = TASK_STATUSES[state];
+              <Section title="Progress">
+                <ol className="steps">
+                  {LIFECYCLE.filter(state => state !== "GRANT_PENDING" || task.fundingType === "grant").map(state => {
+                    const i = LIFECYCLE.indexOf(state);
                     return (
-                      <div key={state} style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 0", borderBottom: i < LIFECYCLE.length - 1 ? "1px solid var(--border)" : "none" }}>
-                        <div style={{ width: 10, height: 10, borderRadius: "50%", background: done ? "var(--success)" : active ? "var(--primary)" : "var(--border)", border: `2px solid ${done ? "var(--success)" : active ? "var(--primary)" : "var(--border-strong)"}`, flexShrink: 0 }} />
-                        <span style={{ fontSize: 13, fontWeight: active ? 700 : 500, color: done ? "var(--success)" : active ? "var(--primary)" : "color-mix(in srgb, var(--text-faint) 44%, transparent)" }}>
-                          {s?.label ?? state}
-                        </span>
-                        {active && <span style={{ fontSize: 10, fontWeight: 700, color: "var(--primary)", background: "color-mix(in srgb, var(--primary) 9%, transparent)", padding: "2px 8px", borderRadius: 4, border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>CURRENT</span>}
-                      </div>
+                      <li key={state} data-state={i < lifecycleIdx ? "done" : i === lifecycleIdx ? "active" : "todo"} aria-current={i === lifecycleIdx ? "step" : undefined}>
+                        {TASK_STATUSES[state]?.label ?? state}
+                      </li>
                     );
                   })}
-                </div>
+                </ol>
               </Section>
             )}
 
@@ -1439,49 +1433,31 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
           </div>
 
           {/* ── Right: Sidebar ── */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 80 }}>
+          <div className="stack lead-on-small lg:sticky lg:top-20">
 
-            {/* Bounty details */}
-            <SideCard>
-              <SideCardTitle>Bounty</SideCardTitle>
-              <div style={{ fontSize: 30, fontWeight: 800, color: "var(--primary)", marginBottom: 4 }}>
-                <span className="figure">{formatMUSD(task.amount)}</span> <span style={{ fontSize: 15, fontWeight: 600, color: "var(--text-muted)" }}>{task.token}</span>
+            {/* Bounty and deadline (the countdown is hidden once the task is finished) */}
+            <div className="block-primary" style={{ padding: 24 }}>
+              <div style={{ fontSize: 13, color: "var(--text-dim)" }}>Bounty</div>
+              <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1, overflowWrap: "anywhere" }}>
+                {formatMUSD(task.amount)} <span style={{ fontSize: 18, fontWeight: 600 }}>{task.token}</span>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14 }}>
+              {task.status !== "FUNDS_RELEASED" && task.status !== "CANCELLED" && task.status !== "GRANT_REJECTED" && (
+                <div style={{ marginTop: 12, fontSize: 15, fontWeight: 700 }}>
+                  {task.status === "GRANT_PENDING" && grantVote
+                    ? <><Countdown deadline={grantVote.deadline} expiredLabel="Voting closed" /> <span style={{ fontWeight: 400, color: "var(--text-dim)" }}>to vote · {formatTimestamp(grantVote.deadline)}</span></>
+                    : <>{task.status === "EXPIRED" ? "Expired" : <Countdown deadline={task.deadline} />} <span style={{ fontWeight: 400, color: "var(--text-dim)" }}>· {formatTimestamp(task.deadline)}</span></>}
+                </div>
+              )}
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
                 {isCommunity ? (
-                  <SideRow label={`Split between up to ${maxWinners} winners`} value={`~${formatMUSD(netAmount / maxWinners)} ${task.token} each`} valueColor="var(--success)" />
+                  <SideRow label={`Split between up to ${maxWinners} winners`} value={`~${formatMUSD(netAmount / maxWinners)} ${task.token} each`} />
                 ) : (
-                  <SideRow label="Contributor receives" value={`${formatMUSD(netAmount)} ${task.token}`} valueColor="var(--success)" />
+                  <SideRow label="Contributor receives" value={`${formatMUSD(netAmount)} ${task.token}`} />
                 )}
                 <SideRow label={`Platform fee (${task.fundingType === "self" ? "3" : "5"}%)`} value={`${formatMUSD(fee)} ${task.token}`} />
                 <SideRow label="Funding type" value={task.fundingType === "self" ? "Self-funded" : "Community grant"} />
               </div>
-            </SideCard>
-
-            {/* Deadline / voting countdown — hidden once the task reaches a terminal state */}
-            {task.status !== "FUNDS_RELEASED" && task.status !== "CANCELLED" && task.status !== "GRANT_REJECTED" && (
-              <SideCard>
-                {task.status === "GRANT_PENDING" && grantVote ? (
-                  <>
-                    <SideCardTitle>Grant Vote</SideCardTitle>
-                    <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>
-                      <Countdown deadline={grantVote.deadline} expiredLabel="Voting closed" />
-                    </div>
-                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(grantVote.deadline)}</div>
-                  </>
-                ) : (
-                  <>
-                    <SideCardTitle>Deadline</SideCardTitle>
-                    <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>
-                      {task.status === "EXPIRED"
-                        ? <span style={{ color: "var(--danger)" }}>Expired</span>
-                        : <Countdown deadline={task.deadline} />}
-                    </div>
-                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(task.deadline)}</div>
-                  </>
-                )}
-              </SideCard>
-            )}
+            </div>
 
             {/* Experience gate — development only */}
             {!isCommunity && (
@@ -1503,13 +1479,13 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                     <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
                       Sign up to join; any role works, no experience tier required.
                     </p>
-                    <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: "pointer" }}>
+                    <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: "pointer" }}>
                       Sign in to Join
                     </button>
                   </SideCard>
                 ) : isTaskCreator ? null : (
-                  <SideCard style={{ border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>
-                    <SideCardTitle color="var(--primary)">Join this Task</SideCardTitle>
+                  <SideCard action>
+                    <SideCardTitle>Join this Task</SideCardTitle>
                     {xVerified && (
                       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12, fontSize: 12, color: "var(--success)" }}>
                         <span>✓ X linked as @{xHandle}</span>
@@ -1536,7 +1512,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                           disabled={!proofUrl.trim() || joining}
                           onClick={handleJoinCommunity}
                           className="btn-motion"
-                          style={{ width: "100%", background: proofUrl.trim() ? "var(--primary)" : "var(--border)", color: proofUrl.trim() ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: proofUrl.trim() ? "pointer" : "not-allowed", opacity: joining ? 0.7 : 1 }}>
+                          style={{ width: "100%", background: proofUrl.trim() ? "var(--primary)" : "var(--border-strong)", color: proofUrl.trim() ? "var(--on-primary)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: proofUrl.trim() ? "pointer" : "not-allowed", opacity: joining ? 0.7 : 1 }}>
                           {joining ? "Submitting…" : "Join & Submit Proof →"}
                         </button>
                         {joinError && (
@@ -1561,13 +1537,13 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                     <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
                       Sign up to apply for this task.
                     </p>
-                    <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: "pointer" }}>
+                    <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: "pointer" }}>
                       Sign in to Apply
                     </button>
                   </SideCard>
                 ) : !isTaskCreator ? (
-                  <SideCard style={{ border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>
-                    <SideCardTitle color="var(--primary)">Apply for this Bounty</SideCardTitle>
+                  <SideCard action>
+                    <SideCardTitle>Apply for this Bounty</SideCardTitle>
                     {/* Slot info — contributors only */}
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 10 }}>
                       <span style={{ color: "var(--text-dim)" }}>{slotsUsed} / {slotsMax} applicants</span>
@@ -1606,7 +1582,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                           disabled={!canApplyNow || applying}
                           onClick={handleApply}
                           className="btn-motion"
-                          style={{ width: "100%", background: canApplyNow ? "var(--primary)" : "var(--border)", color: canApplyNow ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: canApplyNow ? "pointer" : "not-allowed", opacity: applying ? 0.7 : 1 }}>
+                          style={{ width: "100%", background: canApplyNow ? "var(--primary)" : "var(--border-strong)", color: canApplyNow ? "var(--on-primary)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: canApplyNow ? "pointer" : "not-allowed", opacity: applying ? 0.7 : 1 }}>
                           {applying ? "Submitting…" : slotsLeft === 0 ? "No slots remaining" : "Apply →"}
                         </button>
                         {applyError && (
@@ -1624,20 +1600,20 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
 
             {/* Assignee — start / submit work */}
             {isAssignee && task.status === "ASSIGNED" && (
-              <SideCard style={{ border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>
-                <SideCardTitle color="var(--primary)">You're Assigned</SideCardTitle>
+              <SideCard action>
+                <SideCardTitle>You're Assigned</SideCardTitle>
                 <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
                   Mark this task as started once you begin work.
                 </p>
-                <button disabled={txBusy} onClick={handleStartTask} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: txBusy ? "not-allowed" : "pointer", opacity: txBusy ? 0.7 : 1 }}>
+                <button disabled={txBusy} onClick={handleStartTask} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: txBusy ? "not-allowed" : "pointer", opacity: txBusy ? 0.7 : 1 }}>
                   {txBusy ? "Confirming…" : "Start Work →"}
                 </button>
                 {txError && <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "center", marginTop: 8 }}>{txError}</div>}
               </SideCard>
             )}
             {isAssignee && task.status === "IN_PROGRESS" && (
-              <SideCard style={{ border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>
-                <SideCardTitle color="var(--primary)">In Progress</SideCardTitle>
+              <SideCard action>
+                <SideCardTitle>In Progress</SideCardTitle>
                 <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
                   Link the PR you worked on so the owner can review it.
                 </p>
@@ -1661,7 +1637,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   placeholder="https://github.com/owner/repo/issues/45"
                   style={{ width: "100%", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 8, padding: "9px 12px", fontSize: 13, color: "var(--text)", outline: "none", boxSizing: "border-box", marginBottom: 14 }}
                 />
-                <button disabled={txBusy || !prUrl.trim()} onClick={handleSubmitTask} className="btn-motion" style={{ width: "100%", background: prUrl.trim() ? "var(--primary)" : "var(--border)", color: prUrl.trim() ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: (txBusy || !prUrl.trim()) ? "not-allowed" : "pointer", opacity: txBusy ? 0.7 : 1 }}>
+                <button disabled={txBusy || !prUrl.trim()} onClick={handleSubmitTask} className="btn-motion" style={{ width: "100%", background: prUrl.trim() ? "var(--primary)" : "var(--border-strong)", color: prUrl.trim() ? "var(--on-primary)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: (txBusy || !prUrl.trim()) ? "not-allowed" : "pointer", opacity: txBusy ? 0.7 : 1 }}>
                   {txBusy ? "Confirming…" : "Submit Work →"}
                 </button>
                 {txError && <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "center", marginTop: 8 }}>{txError}</div>}
@@ -1818,10 +1794,10 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
 
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <div id={id} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24, marginBottom: 20, scrollMarginTop: 88 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 16 }}>{title}</div>
+    <section id={id} className="panel">
+      <h2 className="panel-title">{title}</h2>
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -1843,9 +1819,9 @@ function JumpNav({ items }: { items: { href: string; label: string }[] }) {
   );
 }
 
-function SideCard({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+function SideCard({ children, action, style }: { children: React.ReactNode; action?: boolean; style?: React.CSSProperties }) {
   return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 20, ...style }}>
+    <div className={action ? "panel panel-action" : "panel"} style={{ padding: 20, ...style }}>
       {children}
     </div>
   );
@@ -1853,17 +1829,17 @@ function SideCard({ children, style }: { children: React.ReactNode; style?: Reac
 
 function SideCardTitle({ children, color }: { children: React.ReactNode; color?: string }) {
   return (
-    <div style={{ fontSize: 11, fontWeight: 700, color: color ?? "var(--text-dim)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 14 }}>
+    <h2 className="panel-title" style={{ fontSize: 16, marginBottom: 12, color }}>
       {children}
-    </div>
+    </h2>
   );
 }
 
-function SideRow({ label, value, valueColor }: { label: string; value: string; valueColor?: string }) {
+function SideRow({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 8, borderBottom: "1px solid var(--border)" }}>
-      <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{label}</span>
-      <span style={{ fontSize: 13, fontWeight: 600, color: valueColor ?? "var(--text)" }}>{value}</span>
+    <div className="kv">
+      <span>{label}</span>
+      <span>{value}</span>
     </div>
   );
 }
