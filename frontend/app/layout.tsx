@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "./providers";
 import SiteFooter from "@/components/SiteFooter";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/theme-context";
 import "./globals.css";
 
-const geistSans = Geist({
+// Body face. The variable name predates it and is read all over the app.
+const bodyFont = Instrument_Sans({
   variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const displayFont = Bricolage_Grotesque({
+  variable: "--font-display",
   subsets: ["latin"],
 });
 
@@ -25,15 +31,15 @@ const SITE_URL =
   (process.env.NODE_ENV === "production" ? "https://www.taskifybounties.com" : process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000");
 
 const SITE_DESCRIPTION =
-  "Post a task, set a reward in MUSD or MEZO, and pay when the work is done. Experience-matched developer bounties, community tasks anyone can join, and community-backed grants.";
+  "Post a task or take one on. The pay is set aside first and released when the work is approved.";
 
 export const metadata: Metadata = {
   // Resolves relative URLs in og:image / canonical to absolute ones; link scrapers need absolute URLs.
   metadataBase: new URL(SITE_URL),
-  title: "Taskify: Bounties for Builders and Communities",
+  title: "Taskify: get work done, or get paid to do it",
   description: SITE_DESCRIPTION,
-  openGraph: { type: "website", siteName: "Taskify", title: "Taskify: Bounties for Builders and Communities", description: SITE_DESCRIPTION },
-  twitter: { card: "summary_large_image", title: "Taskify: Bounties for Builders and Communities", description: SITE_DESCRIPTION },
+  openGraph: { type: "website", siteName: "Taskify", title: "Taskify: get work done, or get paid to do it", description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Taskify: get work done, or get paid to do it", description: SITE_DESCRIPTION },
 };
 
 export default function RootLayout({
@@ -44,7 +50,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${bodyFont.variable} ${displayFont.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

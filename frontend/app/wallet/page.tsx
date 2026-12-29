@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAccount, usePublicClient } from "wagmi";
-import PageShell, { Container } from "@/components/ui/PageShell";
+import PageShell from "@/components/ui/PageShell";
 import Address from "@/components/ui/Address";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -29,19 +29,16 @@ type Step = "form" | "review" | "sending" | "done";
 // the MEZO token on mainnet).
 const BTC_TOKEN = "0x7b7c000000000000000000000000000000000000";
 function blockedRecipients(): Record<string, string> {
-  const out: Record<string, string> = { [BTC_TOKEN]: "That's the BTC token contract, not a wallet — funds sent there are lost." };
-  if (MUSD_ADDRESS) out[MUSD_ADDRESS.toLowerCase()] = "That's the MUSD token contract, not a wallet — funds sent there are lost.";
-  if (MEZO_ADDRESS) out[MEZO_ADDRESS.toLowerCase()] = "That's the MEZO token contract, not a wallet — funds sent there are lost.";
-  if (TASKIFY_ADDRESS) out[TASKIFY_ADDRESS.toLowerCase()] = "That's the Taskify contract — funds sent there can't be recovered. To fund a task, create one instead.";
+  const out: Record<string, string> = { [BTC_TOKEN]: "That's the BTC token's own address, not a person's wallet — funds sent there are lost." };
+  if (MUSD_ADDRESS) out[MUSD_ADDRESS.toLowerCase()] = "That's the MUSD token's own address, not a person's wallet — funds sent there are lost.";
+  if (MEZO_ADDRESS) out[MEZO_ADDRESS.toLowerCase()] = "That's the MEZO token's own address, not a person's wallet — funds sent there are lost.";
+  if (TASKIFY_ADDRESS) out[TASKIFY_ADDRESS.toLowerCase()] = "That's Taskify's own address — funds sent there can't be recovered. To fund a task, create one instead.";
   return out;
 }
 
-const card: React.CSSProperties = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24 };
+const card: React.CSSProperties = { background: "var(--surface)", borderRadius: "var(--radius-lg)", padding: 24 };
 const label: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 6, display: "block" };
-const input: React.CSSProperties = {
-  width: "100%", boxSizing: "border-box", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10,
-  padding: "12px 14px", fontSize: 16, color: "var(--text)", outline: "none", fontFamily: "var(--font-geist-mono)",
-};
+const input: React.CSSProperties = { fontFamily: "var(--font-geist-mono)" };
 
 export default function WalletPage() {
   return (
@@ -63,9 +60,9 @@ function WalletPageInner() {
 
   return (
     <PageShell>
-      <Container maxWidth={720} style={{ padding: "32px 24px 64px" }}>
-        <h1 style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", margin: "0 0 6px", letterSpacing: "-0.02em" }}>Wallet</h1>
-        <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 20px" }}>Send the MUSD and MEZO you've earned to any wallet, or cash MUSD out to USDC on Base.</p>
+      <div className="page">
+        <h1 className="page-title">Wallet</h1>
+        <p className="page-lead">Send the MUSD and MEZO you've earned to any wallet, or cash MUSD out to USDC on Base.</p>
 
         {!connected || !address ? (
           <div style={card}>
@@ -73,39 +70,40 @@ function WalletPageInner() {
               action={<Button variant="primary" size="sm" onClick={connect}>Sign in</Button>} />
           </div>
         ) : (
-          <>
-            <div style={{ ...card, marginBottom: 16, padding: 20 }}>
-              <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 12 }}>
-                Your address <Address value={address} style={{ marginLeft: 6, fontFamily: "var(--font-geist-mono)", color: "var(--text-muted)" }} />
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
-                {[
-                  { sym: "MUSD", amt: formatTokenAmount(musdRawBalance), color: "var(--success)" },
-                  { sym: "MEZO", amt: formatTokenAmount(mezoRawBalance), color: "var(--primary)" },
-                  { sym: "BTC (for fees)", amt: formatTokenAmount(nativeBalance, 8), color: "var(--text-muted)" },
-                ].map((b) => (
-                  <div key={b.sym} style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "12px 14px", minWidth: 0 }}>
-                    <div className="figure" style={{ fontSize: 18, fontWeight: 800, color: b.color, overflowWrap: "anywhere" }}>{b.amt}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>{b.sym}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+          <div className="page-columns">
+            <div style={{ minWidth: 0 }}>
+            <div role="tablist" className="chips" style={{ marginBottom: 16 }}>
               {(["send", "base", "history"] as Tab[]).map((t) => (
-                <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className="btn-motion"
-                  style={{ padding: "9px 18px", borderRadius: 999, fontSize: 14, fontWeight: 700, cursor: "pointer", border: "1px solid var(--border)",
-                    background: tab === t ? "var(--primary)" : "var(--surface)", color: tab === t ? "var(--on-primary)" : "var(--text-muted)" }}>
+                <button key={t} role="tab" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)} className="chip">
                   {TAB_LABEL[t]}
                 </button>
               ))}
             </div>
 
             {tab === "send" ? <SendTab address={address} /> : tab === "base" ? <SkimWithdraw address={address} /> : <HistoryTab address={address} />}
-          </>
+            </div>
+            <div className="lead-on-small sticky-side">
+            <div className="block-primary dash-hero" style={{ marginBottom: 0 }}>
+              <div style={{ fontSize: 13, color: "var(--text-dim)" }}>
+                Your address <Address value={address} style={{ marginLeft: 6, fontFamily: "var(--font-geist-mono)", color: "var(--text)" }} />
+              </div>
+              <dl className="dash-stats" style={{ marginTop: 16 }}>
+                {[
+                  { sym: "MUSD", amt: formatTokenAmount(musdRawBalance) },
+                  { sym: "MEZO", amt: formatTokenAmount(mezoRawBalance) },
+                  { sym: "BTC (for network fees)", amt: formatTokenAmount(nativeBalance, 8) },
+                ].map((b) => (
+                  <div key={b.sym}>
+                    <dt>{b.sym}</dt>
+                    <dd>{b.amt}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            </div>
+          </div>
         )}
-      </Container>
+      </div>
     </PageShell>
   );
 }
@@ -184,7 +182,7 @@ function SendTab({ address }: { address: string }) {
     setError("");
     try {
       const receipt = await send("transfer", [recipient.address, parsed.value], { address: tokenAddr, abi: ERC20_ABI });
-      if (receipt.status !== "success") throw new Error("The transfer didn't go through. Nothing was sent.");
+      if (receipt.status !== "success") throw new Error("The transfer didn't go through.");
       setTxHash(receipt.transactionHash);
       setStep("done");
       void refetchTokenBalances();
@@ -259,7 +257,7 @@ function SendTab({ address }: { address: string }) {
           {isContract && (
             <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "var(--text-muted)", background: "color-mix(in srgb, var(--gold) 10%, transparent)", border: "1px solid color-mix(in srgb, var(--gold) 30%, transparent)", borderRadius: 10, padding: 12, cursor: "pointer" }}>
               <input type="checkbox" checked={ackContract} onChange={(e) => setAckContract(e.target.checked)} style={{ marginTop: 3 }} />
-              <span><strong>This address isn&apos;t a regular wallet.</strong> Some contracts can't return tokens sent to them. Only continue if you're sure it accepts them (e.g. an exchange deposit address or a Safe).</span>
+              <span><strong>This address belongs to a program</strong>, not a person's wallet. Some programs can't send money back. Only continue if you're sure it accepts them (e.g. an exchange deposit address or a Safe).</span>
             </label>
           )}
           <p style={{ fontSize: 12, color: "var(--text-dim)", margin: 0, lineHeight: 1.6 }}>Transfers are final. Taskify can't reverse or recover them.</p>
@@ -285,11 +283,9 @@ function SendTab({ address }: { address: string }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
         <div>
           <span style={label}>Token</span>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="chips">
             {SEND_TOKENS.map((t) => (
-              <button key={t} onClick={() => { setToken(t); setAmount(""); setTouched((s) => ({ ...s, amount: false })); }} className="btn-motion"
-                style={{ flex: 1, padding: "11px 0", borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: "pointer",
-                  border: `1px solid ${token === t ? "var(--primary)" : "var(--border)"}`, background: token === t ? "color-mix(in srgb, var(--primary) 9%, transparent)" : "var(--surface-2)", color: token === t ? "var(--primary)" : "var(--text-muted)" }}>
+              <button key={t} type="button" aria-pressed={token === t} onClick={() => { setToken(t); setAmount(""); setTouched((s) => ({ ...s, amount: false })); }} className="chip">
                 {t}
               </button>
             ))}
@@ -298,7 +294,7 @@ function SendTab({ address }: { address: string }) {
         <div>
           <label htmlFor="send-to" style={label}>Recipient address</label>
           <input id="send-to" value={to} onChange={(e) => setTo(e.target.value)} onBlur={() => setTouched((s) => ({ ...s, to: true }))}
-            placeholder="0x…" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} style={input} />
+            placeholder="0x…" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} className="control" style={input} />
           {touched.to && !recipient.ok && <FieldError>{recipient.error}</FieldError>}
         </div>
         <div>
@@ -310,7 +306,7 @@ function SendTab({ address }: { address: string }) {
             </button>
           </div>
           <input id="send-amount" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => setTouched((s) => ({ ...s, amount: true }))}
-            placeholder="0.0" inputMode="decimal" autoComplete="off" style={input} />
+            placeholder="0.0" inputMode="decimal" autoComplete="off" className="control" style={input} />
           {touched.amount && !parsed.ok && <FieldError>{parsed.error}</FieldError>}
         </div>
         {error && <ErrorBox>{error}{" "}{nativeBalance === BigInt(0) && <Link href="/faq" style={{ color: "var(--primary)" }}>How to add BTC →</Link>}</ErrorBox>}

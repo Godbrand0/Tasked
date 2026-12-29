@@ -11,6 +11,7 @@
     "indexer:once": "tsx scripts/indexer.ts --once"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "@privy-io/node": "^0.35.0",
     "@privy-io/react-auth": "^3.47.0",
     "@privy-io/wagmi": "^4.0.18",

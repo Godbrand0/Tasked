@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 
 type Theme = "light" | "dark";
 
-const STORAGE_KEY = "taskify:theme";
+const STORAGE_KEY = "taskify:theme:v3";
 
 interface ThemeContextValue {
   theme: Theme;

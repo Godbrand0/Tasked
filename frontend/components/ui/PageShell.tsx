@@ -13,14 +13,11 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function Container({
-  children,
-  maxWidth = 1200,
-  style,
-}: {
+export function Container({ children, style }: {
   children: React.ReactNode;
+  /** Ignored: pages run edge to edge. */
   maxWidth?: number;
   style?: React.CSSProperties;
 }) {
-  return <div className="page-container" style={{ maxWidth, margin: "0 auto", padding: "0 24px", ...style }}>{children}</div>;
+  return <div className="page-container" style={{ ...style, maxWidth: "none", paddingLeft: "var(--gutter)", paddingRight: "var(--gutter)" }}>{children}</div>;
 }

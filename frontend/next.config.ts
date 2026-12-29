@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
   // @x402/* packages we don't install, which breaks resolution. Stubbing
   // just @coinbase/cdp-sdk avoids the whole unreachable subtree.
   turbopack: {
+    // Without this, a stray lockfile higher up (e.g. in $HOME) is taken as the
+    // workspace root and the dev server crawls everything under it.
+    root: __dirname,
     resolveAlias: {
       "@coinbase/cdp-sdk": "./lib/stubs/coinbase-cdp-sdk.ts",
     },

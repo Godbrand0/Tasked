@@ -4,7 +4,7 @@ import { useOAuthResult, oauthStartUrl } from "@/lib/use-oauth-result";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "wagmi";
 import { useSearchParams } from "next/navigation";
-import Navbar from "@/components/Navbar";
+import PageShell from "@/components/ui/PageShell";
 import Avatar from "@/components/ui/Avatar";
 import { Badge, TierBadge } from "@/components/ui/Badge";
 import { TIERS, ROLE_LABELS } from "@/lib/constants";
@@ -22,13 +22,13 @@ type NotifKey = keyof typeof DEFAULT_NOTIFS;
 const NOTIF_ITEMS: { key: NotifKey; label: string; desc: string }[] = [
   { key: "task_applied",          label: "New Applicant",     desc: "When someone applies to your task" },
   { key: "community_task_joined", label: "Community Join",    desc: "When someone joins your community task" },
-  { key: "task_assigned",         label: "Task Assigned",     desc: "When an owner assigns you to a task" },
-  { key: "work_submitted",        label: "Work Submitted",    desc: "When a contributor submits work on your task" },
+  { key: "task_assigned",         label: "Task Assigned",     desc: "When a client gives you a job" },
+  { key: "work_submitted",        label: "Work Submitted",    desc: "When a freelancer sends in work" },
   { key: "funds_released",        label: "Funds Released",    desc: "When MUSD is released to your wallet" },
   { key: "task_comment",          label: "New Comment",       desc: "When someone comments on your task" },
   { key: "comment_reply",         label: "Comment Reply",     desc: "When someone replies to your comment" },
-  { key: "grant_vote_opened",     label: "Grant Vote Opened", desc: "When a new grant application enters voting" },
-  { key: "wave_reward_ready",     label: "Wave Reward Ready", desc: "When a wave ends and your reward is claimable" },
+  { key: "grant_vote_opened",     label: "Community Vote Opened", desc: "When a new funding request opens for voting" },
+  { key: "wave_reward_ready",     label: "Monthly Bonus Ready", desc: "When a round ends and your bonus can be claimed" },
   { key: "new_dev_task",          label: "New Development tasks", desc: "When anyone posts a new Development task (off by default)" },
   { key: "new_community_task",    label: "New Community tasks",   desc: "When anyone posts a new Community task (off by default)" },
 ];
@@ -65,8 +65,6 @@ function SettingsPageInner() {
   const { data: onchainTasks } = useAllTasks();
   const searchParams = useSearchParams();
   const [active, setActive] = useState<Section>("profile");
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const activeSection = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0];
   const [usernameInput, setUsernameInput] = useState(username);
   const [bio, setBio] = useState("");
   const { lastRoleChangeAt, cooldownSeconds, refetch: refetchRoleCooldown } = useRoleChangeCooldown(address);
@@ -327,77 +325,38 @@ function SettingsPageInner() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <Navbar />
+    <PageShell>
+      <div className="page">
+        <h1 className="page-title">Settings</h1>
+        <p className="page-lead" style={{ marginBottom: loadError ? 8 : 24 }}>Manage your profile, experience level, and notification preferences.</p>
+        {loadError && <p style={{ fontSize: 13, color: "var(--danger)", margin: "0 0 20px" }}>{loadError}</p>}
 
-      <div style={{ maxWidth: 900, margin: "0 auto", padding: "40px 24px" }}>
-        <h1 style={{ fontSize: 28, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>Settings</h1>
-        <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: loadError ? "0 0 8px" : "0 0 36px" }}>Manage your profile, experience tier, and notification preferences.</p>
-        {loadError && <p style={{ fontSize: 13, color: "var(--danger)", margin: "0 0 28px" }}>{loadError}</p>}
+        <div className="side-tabs">
+        <nav className="chips" aria-label="Settings sections">
+          {SECTIONS.map((s) => (
+            <button key={s.id} type="button" aria-pressed={active === s.id} onClick={() => setActive(s.id)} className="chip">
+              <s.icon size={15} /> {s.label}
+            </button>
+          ))}
+        </nav>
 
-        <style>{`
-          .settings-drawer-backdrop { opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
-          .settings-drawer-backdrop.open { opacity: 1; pointer-events: auto; }
-          .settings-drawer { transform: translateX(-100%); transition: transform 0.25s ease; }
-          .settings-drawer.open { transform: translateX(0); }
-        `}</style>
-
-        <div className="grid grid-cols-1 md:grid-cols-[200px_1fr]" style={{ gap: 28, alignItems: "start" }}>
-          {/* Desktop sidebar nav */}
-          <nav className="hidden md:flex" style={{ flexDirection: "column", gap: 2, position: "sticky", top: 80 }}>
-            {SECTIONS.map((s) => (
-              <button key={s.id} onClick={() => setActive(s.id)} className="btn-motion"
-                style={{ background: active === s.id ? "color-mix(in srgb, var(--primary) 9%, transparent)" : "transparent", border: `1px solid ${active === s.id ? "color-mix(in srgb, var(--primary) 19%, transparent)" : "transparent"}`, borderRadius: 10, padding: "10px 14px", cursor: "pointer", fontSize: 14, color: active === s.id ? "var(--primary)" : "var(--text-muted)", fontWeight: active === s.id ? 600 : 400, textAlign: "left", display: "flex", alignItems: "center", gap: 8, transition: "all 0.15s" }}>
-                <s.icon size={15} /> {s.label}
-              </button>
-            ))}
-          </nav>
-
-          {/* Mobile: trigger bar opens a slide-in drawer instead of a stacked/sticky nav */}
-          <button onClick={() => setMobileNavOpen(true)} className="flex md:hidden btn-motion"
-            style={{ alignItems: "center", justifyContent: "space-between", width: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "12px 14px", cursor: "pointer", fontSize: 14, fontWeight: 600, color: "var(--text)" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 8 }}><activeSection.icon size={15} /> {activeSection.label}</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
-          </button>
-
-          {/* Mobile drawer backdrop */}
-          <div onClick={() => setMobileNavOpen(false)} className={`settings-drawer-backdrop ${mobileNavOpen ? "open" : ""}`}
-            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200 }} />
-
-          {/* Mobile drawer, slides in from the left */}
-          <nav className={`settings-drawer ${mobileNavOpen ? "open" : ""}`}
-            style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: 260, maxWidth: "80vw", background: "var(--surface)", borderRight: "1px solid var(--border)", zIndex: 201, padding: 20, display: "flex", flexDirection: "column", gap: 2, overflowY: "auto", boxShadow: "4px 0 24px rgba(0,0,0,0.3)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <span style={{ fontSize: 16, fontWeight: 800, color: "var(--text)" }}>Settings</span>
-              <button onClick={() => setMobileNavOpen(false)} aria-label="Close menu" className="btn-motion"
-                style={{ width: 28, height: 28, borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-              </button>
-            </div>
-            {SECTIONS.map((s) => (
-              <button key={s.id} onClick={() => { setActive(s.id); setMobileNavOpen(false); }} className="btn-motion"
-                style={{ background: active === s.id ? "color-mix(in srgb, var(--primary) 9%, transparent)" : "transparent", border: `1px solid ${active === s.id ? "color-mix(in srgb, var(--primary) 19%, transparent)" : "transparent"}`, borderRadius: 10, padding: "10px 14px", cursor: "pointer", fontSize: 14, color: active === s.id ? "var(--primary)" : "var(--text-muted)", fontWeight: active === s.id ? 600 : 400, textAlign: "left", display: "flex", alignItems: "center", gap: 8, transition: "all 0.15s" }}>
-                <s.icon size={15} /> {s.label}
-              </button>
-            ))}
-          </nav>
-
+        <div>
           {/* Content */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 32 }}>
+          <div className="panel">
 
             {/* Profile */}
             {active === "profile" && (
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 24px" }}>Profile</h2>
+                <h2 className="panel-title">Profile</h2>
                 <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 12 }}>
                   <div style={{ position: "relative" }}>
                     <Avatar src={avatarUrl} alt={username || address || ""} size={60} radius={16} fontSize={24} gradient="linear-gradient(135deg, var(--primary), var(--secondary))" />
                     <label style={{ position: "absolute", bottom: -4, right: -4, width: 24, height: 24, borderRadius: "50%", background: "var(--primary)", border: "2px solid var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", cursor: avatarUploading ? "not-allowed" : "pointer", opacity: avatarUploading ? 0.6 : 1 }}>
                       <input type="file" accept="image/*" onChange={handleAvatarUpload} disabled={avatarUploading} style={{ display: "none" }} />
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--bg)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--on-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                     </label>
                   </div>
-                  <div>
+                  <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                     <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 4 }}>{username || address}</div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       <Badge color={role === "creator" ? "orange" : role === "contributor" ? "purple" : "green"}>
@@ -419,9 +378,7 @@ function SettingsPageInner() {
                   <div>
                     <label style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: 8 }}>Username</label>
                     <input value={usernameInput} onChange={(e) => setUsernameInput(e.target.value)} maxLength={32} placeholder={onchainUsername}
-                      style={{ width: "100%", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "11px 14px", fontSize: 14, color: "var(--text)", outline: "none", boxSizing: "border-box" }}
-                      onFocus={(e) => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-                      onBlur={(e) => (e.target.style.borderColor = "var(--border)")} />
+                      className="control" />
                     <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 4 }}>
                       Changes how you're shown across the app. Your permanent username (<code style={{ fontFamily: "var(--font-geist-mono)" }}>{onchainUsername}</code>) never changes once you register.
                     </div>
@@ -429,11 +386,9 @@ function SettingsPageInner() {
                   <div>
                     <label style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: 8 }}>Bio <span style={{ fontWeight: 400 }}>(optional)</span></label>
                     <textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell the community about yourself..." rows={3}
-                      style={{ width: "100%", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "11px 14px", fontSize: 14, color: "var(--text)", outline: "none", resize: "vertical", fontFamily: "inherit", lineHeight: 1.7, boxSizing: "border-box" }}
-                      onFocus={(e) => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-                      onBlur={(e) => (e.target.style.borderColor = "var(--border)")} />
+                      className="control" style={{ resize: "vertical", lineHeight: 1.7 }} />
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 12, gap: 12, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", background: "var(--bg)", borderRadius: "var(--radius-md)", gap: 12, flexWrap: "wrap" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <svg width="20" height="20" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -461,7 +416,7 @@ function SettingsPageInner() {
                     </div>
                   )}
                   {(googleError || googleLink.error) && <div style={{ fontSize: 12, color: "var(--danger)" }}>{googleError || googleLink.error}</div>}
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 12, gap: 12, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", background: "var(--bg)", borderRadius: "var(--radius-md)", gap: 12, flexWrap: "wrap" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--text-muted)"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z" /></svg>
                       <div>
@@ -483,7 +438,7 @@ function SettingsPageInner() {
                     )}
                   </div>
                   {githubError && <div style={{ fontSize: 12, color: "var(--danger)" }}>{githubError}</div>}
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 12, gap: 12, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", background: "var(--bg)", borderRadius: "var(--radius-md)", gap: 12, flexWrap: "wrap" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--text-muted)"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                       <div>
@@ -512,18 +467,18 @@ function SettingsPageInner() {
             {/* Role */}
             {active === "role" && (
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 8px" }}>Your Role</h2>
-                <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 24px", lineHeight: 1.6 }}>
-                  Your role is how you identify on Taskify. It sets your default dashboard and how others see your profile. It never limits what you can do: anyone can post tasks, apply to tasks, support the pool and vote. You can switch once an hour. Tasks you&apos;ve already posted or applied to aren&apos;t affected.
+                <h2 className="panel-title">Your Role</h2>
+                <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 24px", lineHeight: 1.6 }}>
+                  Your role is how you identify on Taskify. It sets your default dashboard and how others see your profile. It never limits what you can do: anyone can post tasks, apply to tasks, support the pool and vote. Switching is stored on-chain and can be done once an hour. Tasks you&apos;ve already posted or applied to aren&apos;t affected.
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {([
-                    { id: "creator" as const, title: "Owner", desc: "You mostly fund and post work.", color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)" },
-                    { id: "contributor" as const, title: "Contributor", desc: "You mostly take on work and get paid.", color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)" },
+                    { id: "creator" as const, title: "Client", desc: "You mostly post work and pay for it.", color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)" },
+                    { id: "contributor" as const, title: "Freelancer", desc: "You mostly take on work and get paid.", color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)" },
                   ]).map((r) => {
                     const current = role === r.id;
                     return (
-                      <div key={r.id} style={{ background: current ? r.bg : "var(--surface-2)", border: `1px solid ${current ? r.color + "50" : "var(--border)"}`, borderRadius: 12, padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                      <div key={r.id} style={{ background: current ? r.bg : "var(--bg)", border: `1px solid ${current ? r.color + "50" : "var(--border)"}`, borderRadius: 12, padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                         <div>
                           <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{r.title}</div>
                           <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{r.desc}</div>
@@ -532,7 +487,7 @@ function SettingsPageInner() {
                           <span style={{ fontSize: 12, fontWeight: 700, color: r.color }}>✓ Current role</span>
                         ) : (
                           <button onClick={() => handleRoleSwitch(r.id)} disabled={roleSwitching || roleCooldownLeft > 0} className="btn-motion"
-                            style={{ background: "var(--primary)", border: "none", color: "var(--bg)", fontWeight: 700, fontSize: 13, padding: "9px 18px", borderRadius: 8, cursor: roleSwitching || roleCooldownLeft > 0 ? "not-allowed" : "pointer", opacity: roleSwitching || roleCooldownLeft > 0 ? 0.5 : 1 }}>
+                            style={{ background: "var(--primary)", border: "none", color: "var(--on-primary)", fontWeight: 700, fontSize: 13, padding: "9px 18px", borderRadius: 8, cursor: roleSwitching || roleCooldownLeft > 0 ? "not-allowed" : "pointer", opacity: roleSwitching || roleCooldownLeft > 0 ? 0.5 : 1 }}>
                             {roleSwitching ? "Switching…" : `Switch to ${r.title}`}
                           </button>
                         )}
@@ -552,14 +507,14 @@ function SettingsPageInner() {
             {/* Experience */}
             {active === "experience" && (
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 8px" }}>Experience Level</h2>
-                <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 24px", lineHeight: 1.6 }}>
-                  Your experience tier gates which Development tasks you can apply to, whatever your role. You can change it once a day.
+                <h2 className="panel-title">Experience Level</h2>
+                <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 24px", lineHeight: 1.6 }}>
+                  Your experience level decides which jobs you can apply for, whatever your role. Updates cost a small network fee and have a ~1 day cooldown.
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
                   {TIERS.map((tier) => (
                     <button key={tier.id} onClick={() => setExpTier(tier.id)} className="btn-motion"
-                      style={{ background: expTier === tier.id ? tier.bg : "var(--surface-2)", border: `1px solid ${expTier === tier.id ? tier.color + "50" : "var(--border)"}`, borderRadius: 12, padding: "14px 18px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "all 0.15s" }}>
+                      style={{ background: expTier === tier.id ? tier.bg : "var(--bg)", border: `1px solid ${expTier === tier.id ? tier.color + "50" : "var(--border)"}`, borderRadius: 12, padding: "14px 18px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "all 0.15s" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                         <div style={{ width: 32, height: 32, borderRadius: 8, background: tier.bg, border: `1px solid ${tier.color}30`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, color: tier.color }}>{tier.id}</div>
                         <div style={{ textAlign: "left" }}>
@@ -582,17 +537,15 @@ function SettingsPageInner() {
             {/* Notifications */}
             {active === "notifications" && (
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 8px" }}>Notifications</h2>
-                <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 24px" }}>Choose which events trigger notifications.</p>
+                <h2 className="panel-title">Notifications</h2>
+                <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 24px" }}>Choose which events trigger notifications.</p>
 
                 <div style={{ marginBottom: 24 }}>
                   <label style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: 8 }}>
                     Email <span style={{ fontWeight: 400, color: "var(--text-dim)" }}>(optional, also sends the events below by email)</span>
                   </label>
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com"
-                    style={{ width: "100%", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "11px 14px", fontSize: 14, color: "var(--text)", outline: "none", boxSizing: "border-box" }}
-                    onFocus={(e) => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-                    onBlur={(e) => (e.target.style.borderColor = "var(--border)")} />
+                    className="control" />
                   {email.trim() && (
                     <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: 12 }}>
                       {emailVerified ? (
@@ -621,8 +574,8 @@ function SettingsPageInner() {
                         <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>{label}</div>
                         <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{desc}</div>
                       </div>
-                      <button onClick={() => setNotifs((n) => ({ ...n, [key]: !n[key] }))} className="btn-motion"
-                        style={{ width: 44, height: 24, borderRadius: 12, background: notifs[key] ? "var(--primary)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}>
+                      <button role="switch" aria-checked={notifs[key]} aria-label={label} onClick={() => setNotifs((n) => ({ ...n, [key]: !n[key] }))} className="btn-motion"
+                        style={{ width: 44, height: 24, borderRadius: 12, background: notifs[key] ? "var(--primary)" : "var(--border-strong)", border: "none", cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}>
                         <div style={{ width: 18, height: 18, borderRadius: "50%", background: "white", position: "absolute", top: 3, left: notifs[key] ? 23 : 3, transition: "left 0.2s" }} />
                       </button>
                     </div>
@@ -634,9 +587,9 @@ function SettingsPageInner() {
             {/* Wallet */}
             {active === "wallet" && (
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 24px" }}>Account</h2>
+                <h2 className="panel-title">Account</h2>
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                  <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 12, padding: 20 }}>
+                  <div className="inset">
                     <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>Your address</div>
                     <div style={{ fontSize: 14, color: "var(--text)", fontFamily: "var(--font-geist-mono)", wordBreak: "break-all" }}>{address}</div>
                   </div>
@@ -650,12 +603,12 @@ function SettingsPageInner() {
             {/* Danger zone */}
             {active === "danger" && (
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--danger)", margin: "0 0 8px" }}>Danger Zone</h2>
-                <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 24px", lineHeight: 1.6 }}>These actions are irreversible and cannot be undone.</p>
+                <h2 className="panel-title" style={{ color: "var(--danger)" }}>Danger Zone</h2>
+                <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 24px", lineHeight: 1.6 }}>These actions are irreversible and cannot be undone.</p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   <div style={{ background: "color-mix(in srgb, var(--danger-strong) 4%, transparent)", border: "1px solid color-mix(in srgb, var(--danger-strong) 19%, transparent)", borderRadius: 12, padding: 20 }}>
                     <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>Cancel All Open Tasks</div>
-                    <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 14 }}>Refunds the reward for all {myOpenSelfFundedTasks.length} of your open self-funded tasks. Cannot be undone.</div>
+                    <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 14 }}>Returns the set-aside MUSD for all {myOpenSelfFundedTasks.length} of your open self-funded tasks. Cannot be undone.</div>
                     <button disabled={cancelling || myOpenSelfFundedTasks.length === 0} onClick={handleCancelAll} className="btn-motion" style={{ background: "color-mix(in srgb, var(--danger-strong) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger-strong) 19%, transparent)", color: "var(--danger)", fontWeight: 700, fontSize: 13, padding: "10px 20px", borderRadius: 8, cursor: (cancelling || myOpenSelfFundedTasks.length === 0) ? "not-allowed" : "pointer", opacity: (cancelling || myOpenSelfFundedTasks.length === 0) ? 0.6 : 1 }}>
                       {cancelling ? "Cancelling…" : `Cancel ${myOpenSelfFundedTasks.length || "All"} Open Task${myOpenSelfFundedTasks.length !== 1 ? "s" : ""}`}
                     </button>
@@ -669,14 +622,15 @@ function SettingsPageInner() {
             {(active === "profile" || active === "experience" || active === "notifications") && (
               <div style={{ marginTop: 28, paddingTop: 24, borderTop: "1px solid var(--border)", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
                 {saveError && <div style={{ fontSize: 12, color: "var(--danger)" }}>{saveError}</div>}
-                <button onClick={handleSave} disabled={saving} className="btn-motion" style={{ background: saved ? "color-mix(in srgb, var(--success) 9%, transparent)" : "var(--primary)", border: saved ? "1px solid color-mix(in srgb, var(--success) 19%, transparent)" : "none", color: saved ? "var(--success)" : "var(--bg)", fontWeight: 700, fontSize: 14, padding: "12px 28px", borderRadius: 10, cursor: saving ? "not-allowed" : "pointer", transition: "all 0.2s", opacity: saving ? 0.7 : 1 }}>
+                <button onClick={handleSave} disabled={saving} className="btn-motion" style={{ background: saved ? "color-mix(in srgb, var(--success) 9%, transparent)" : "var(--primary)", border: saved ? "1px solid color-mix(in srgb, var(--success) 19%, transparent)" : "none", color: saved ? "var(--success)" : "var(--on-primary)", fontWeight: 700, fontSize: 14, padding: "12px 28px", borderRadius: 10, cursor: saving ? "not-allowed" : "pointer", transition: "all 0.2s", opacity: saving ? 0.7 : 1 }}>
                   {saving ? "Saving…" : saved ? "✓ Saved" : active === "experience" ? "Update Experience" : "Save Changes"}
                 </button>
               </div>
             )}
           </div>
         </div>
+        </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

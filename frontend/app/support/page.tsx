@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAccount } from "wagmi";
 import { formatUnits } from "viem";
-import Navbar from "@/components/Navbar";
+import PageShell from "@/components/ui/PageShell";
+import { Notice } from "@/components/ui/Dashboard";
 import { PatronTierBadge } from "@/components/ui/Badge";
 import { formatMUSD, PATRON_TIERS, MUSD_DECIMALS } from "@/lib/constants";
 import { useWallet } from "@/lib/wallet-context";
@@ -12,7 +13,7 @@ import Address from "@/components/ui/Address";
 import { MUSD_ADDRESS, TASKIFY_ADDRESS } from "@/lib/taskify";
 import { useApproveIfNeeded, usePatron, useTaskifyTx, useTaskifyUser, toRawMUSD } from "@/lib/use-taskify";
 import { formatContractError } from "@/lib/errors";
-import { IconLandmark, IconCoins } from "@/components/icons";
+import { IconLandmark } from "@/components/icons";
 
 export default function SupportPage() {
   const { connected, isRegistered, username } = useWallet();
@@ -54,98 +55,76 @@ export default function SupportPage() {
   // Gate: must be a registered wallet — any role can support the pool.
   if (!connected || !isRegistered) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-        <Navbar />
-        <div style={{ maxWidth: 500, margin: "120px auto", textAlign: "center", padding: "0 24px" }}>
-          <div style={{ display: "flex", justifyContent: "center", color: "var(--success)", marginBottom: 20 }}><IconLandmark size={44} /></div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, color: "var(--text)", marginBottom: 12 }}>Support the grant pool</h1>
-          <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, marginBottom: 28 }}>
-            Sign up to deposit MUSD into the grant pool. Any registered wallet (Owner or Contributor) can support.
-          </p>
-          <Link href="/register" className="btn-motion" style={{ background: "var(--success)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px 32px", borderRadius: 12, textDecoration: "none", display: "inline-block" }}>
-            Register →
-          </Link>
-        </div>
-      </div>
+      <PageShell>
+        <Notice icon={<IconLandmark size={44} />} title="Support the community fund">
+          <p className="page-lead">Sign up to add MUSD to the community fund. Anyone with an account can support.</p>
+          <Link href="/register" className="solid btn-motion">Register</Link>
+        </Notice>
+      </PageShell>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <Navbar />
-
-      <div style={{ maxWidth: 700, margin: "0 auto", padding: "40px 24px" }}>
-        {/* Header */}
-        <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 40 }}>
-          <div style={{ width: 52, height: 52, borderRadius: 14, background: "linear-gradient(135deg, var(--success), var(--success-strong))", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}><IconLandmark size={24} /></div>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-              <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>{user.username || username || (address && <Address value={address} />)}</h1>
-              <PatronTierBadge tier={currentTier.id} />
-            </div>
-            <div style={{ fontSize: 13, color: "var(--text-dim)" }}>
-              Supporting the pool doesn&apos;t grant voting rights on its own; see{" "}
-              <Link href="/vote" style={{ color: "var(--primary)" }}>Vote</Link> for how grant voting works.
-            </div>
-          </div>
+    <PageShell>
+      <div className="page">
+        <div className="block-primary dash-hero">
+          <h1>Support the community fund</h1>
+          <div style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 4 }}>{user.username || username || (address && <Address value={address} />)}</div>
+          <dl className="dash-stats">
+            <div><dt>Total deposited</dt><dd>{formatMUSD(totalDepositedHuman)} MUSD</dd></div>
+            <div><dt>Supporter level</dt><dd>{currentTier.id !== 99 ? currentTier.label : "None yet"}</dd></div>
+          </dl>
+          <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "14px 0 0" }}>
+            Supporting the pool doesn&apos;t grant voting rights on its own; see{" "}
+            <Link href="/vote" style={{ color: "var(--text)" }}>Vote</Link> to see how funding votes work.
+          </p>
         </div>
 
         {actionError && (
-          <div style={{ fontSize: 13, color: "var(--danger)", background: "color-mix(in srgb, var(--danger) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger) 19%, transparent)", borderRadius: 10, padding: "10px 14px", marginBottom: 24 }}>
+          <div role="alert" style={{ fontSize: 13, color: "var(--danger)", background: "color-mix(in srgb, var(--danger) 9%, transparent)", borderRadius: 14, padding: "12px 16px", marginBottom: 16 }}>
             {actionError}
           </div>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {/* Total deposited stat */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "20px 22px" }}>
-            <div style={{ color: "var(--success)", marginBottom: 10 }}><IconCoins size={20} /></div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: "var(--success)", marginBottom: 4 }}><span className="figure">{formatMUSD(totalDepositedHuman)}</span> MUSD</div>
-            <div style={{ fontSize: 13, color: "var(--text-dim)" }}>Total Deposited</div>
-          </div>
+        <div className="split">
+          <section className="panel panel-action">
+            <h2 className="panel-title">Make a deposit</h2>
+            <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 14px" }}>
+              Deposits are <strong style={{ color: "var(--text)" }}>permanent</strong>; this is ecosystem patronage, not a loan. Minimum 50 MUSD. Any registered wallet can support, regardless of role.
+            </p>
+            <input type="number" aria-label="Amount in MUSD" value={depositAmt} onChange={e => setDepositAmt(e.target.value)} placeholder="Amount in MUSD" min="50"
+              className="control" style={{ marginBottom: 10 }} />
+            <button disabled={numDeposit < 50 || depositing} onClick={handleDeposit} className="solid btn-motion">
+              {depositing ? "Depositing…" : "Deposit to Pool"}
+            </button>
+          </section>
 
-          {/* Patron tier */}
-          <div style={{ background: "var(--surface)", border: `1px solid ${currentTier.id !== 99 ? currentTier.color + "30" : "var(--border)"}`, borderRadius: 14, padding: 24 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>Patron Tier</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <section className="panel">
+            <h2 className="panel-title">Supporter levels</h2>
+            <div className="stack" style={{ gap: 8 }}>
               {PATRON_TIERS.filter(t => t.id !== 99).map(t => {
                 const active = t.id === currentTier.id;
                 const reached = totalDepositedHuman >= t.min;
                 return (
-                  <div key={t.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", borderRadius: 10, background: active ? t.bg : "transparent", border: `1px solid ${active ? t.color + "40" : "transparent"}` }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: reached ? t.color : "var(--border-strong)" }} />
-                      <span style={{ fontSize: 13, fontWeight: active ? 700 : 500, color: active ? t.color : reached ? "var(--text-muted)" : "color-mix(in srgb, var(--text-faint) 38%, transparent)" }}>{t.label}</span>
+                  <div key={t.id} className="row" style={active ? { background: t.bg } : undefined}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div style={{ width: 10, height: 10, borderRadius: "50%", background: reached ? t.color : "var(--border-strong)" }} />
+                      <span style={{ fontSize: 15, fontWeight: active ? 700 : 500, color: "var(--text)" }}>{t.label}</span>
+                      {active && <PatronTierBadge tier={t.id} />}
                     </div>
-                    <span style={{ fontSize: 12, color: active ? t.color : "color-mix(in srgb, var(--text-faint) 38%, transparent)" }}>{t.min.toLocaleString()} MUSD</span>
+                    <span style={{ fontSize: 13, color: "var(--text-dim)" }}>{t.min.toLocaleString()} MUSD</span>
                   </div>
                 );
               })}
             </div>
             {nextTier && (
-              <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 14, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 14 }}>
                 {formatMUSD(nextTier.min - totalDepositedHuman)} MUSD more to reach <strong style={{ color: nextTier.color }}>{nextTier.label}</strong>
               </div>
             )}
-          </div>
-
-          {/* Deposit MUSD */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 24 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--success)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 12 }}>Support the Pool</div>
-            <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.6, marginBottom: 14 }}>
-              Deposits are <strong style={{ color: "var(--text)" }}>permanent</strong>; this is ecosystem patronage, not a loan. Minimum 50 MUSD. Any registered wallet can support, regardless of role.
-            </p>
-            <input type="number" value={depositAmt} onChange={e => setDepositAmt(e.target.value)} placeholder="Amount in MUSD" min="50"
-              style={{ width: "100%", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 8, padding: "10px 12px", fontSize: 14, color: "var(--text)", outline: "none", boxSizing: "border-box", marginBottom: 10 }}
-              onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--success) 25%, transparent)")}
-              onBlur={e => (e.target.style.borderColor = "var(--border)")} />
-            <button disabled={numDeposit < 50 || depositing} onClick={handleDeposit} className="btn-motion"
-              style={{ width: "100%", background: numDeposit >= 50 ? "color-mix(in srgb, var(--success) 9%, transparent)" : "var(--border)", border: `1px solid ${numDeposit >= 50 ? "color-mix(in srgb, var(--success) 19%, transparent)" : "var(--border)"}`, color: numDeposit >= 50 ? "var(--success)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 14, padding: "11px", borderRadius: 10, cursor: numDeposit >= 50 ? "pointer" : "not-allowed" }}>
-              {depositing ? "Depositing…" : "Deposit to Pool"}
-            </button>
-          </div>
+          </section>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

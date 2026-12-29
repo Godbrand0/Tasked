@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import DocPage from "@/components/ui/DocPage";
 
 import { GOVERNANCE, MEZO_EXPLORER_URL, SECURITY_REVIEWS } from "@/lib/constants";
 
@@ -515,60 +516,23 @@ const SECTIONS: DocSection[] = [
 
 export default function DocsPage() {
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr]" style={{ maxWidth: 960, margin: "0 auto", padding: "56px 24px 96px", gap: 48 }}>
-        {/* Sidebar nav */}
-        <div>
-          <Link href="/" style={{ color: "var(--text-dim)", fontSize: 14, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 24 }}>
-            ← Back to Taskify
-          </Link>
-          <nav className="hidden lg:block" style={{ position: "sticky", top: 24, display: "flex", flexDirection: "column", gap: 4 }}>
-            {SECTIONS.map(s => (
-              <a key={s.id} href={`#${s.id}`} style={{ fontSize: 13, color: "var(--text-dim)", textDecoration: "none", padding: "6px 10px", borderRadius: 8 }}>
-                {s.title}
-              </a>
-            ))}
-          </nav>
-        </div>
+    <DocPage
+      title="How Taskify works"
+      lead={<>The full reference. This is the technical reference and uses the technical names: “Owner” means client, “Contributor” means freelancer, “escrow” means money set aside. For plain answers, see the <Link href="/faq" style={{ color: "var(--primary)" }}>FAQ</Link> instead.</>}
+      contents={SECTIONS}
+    >
+      {SECTIONS.map(s => (
+        <section key={s.id} id={s.id} className="doc-section">
+          <h2 className="panel-title" style={{ fontSize: 24 }}>{s.title}</h2>
+          <div className="prose">{s.body}</div>
+        </section>
+      ))}
 
-        {/* Content */}
-        <div>
-          <h1 style={{ fontSize: 34, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>
-            How Taskify works
-          </h1>
-          <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 40px" }}>
-            The full reference. For quick answers, see the{" "}
-            <Link href="/faq" style={{ color: "var(--primary)", textDecoration: "none" }}>FAQ</Link> instead.
-          </p>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 48 }}>
-            {SECTIONS.map(s => (
-              <section key={s.id} id={s.id} style={{ scrollMarginTop: 24 }}>
-                <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--text)", margin: "0 0 16px", paddingBottom: 10, borderBottom: "1px solid var(--border)" }}>
-                  {s.title}
-                </h2>
-                <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.8 }} className="docs-body">
-                  {s.body}
-                </div>
-              </section>
-            ))}
-          </div>
-
-          <div style={{ borderTop: "1px solid var(--border)", marginTop: 48, paddingTop: 24, display: "flex", gap: 20 }}>
-            <Link href="/faq" style={{ color: "var(--primary)", fontSize: 13, textDecoration: "none" }}>Read the FAQ →</Link>
-            <Link href="/terms" style={{ color: "var(--primary)", fontSize: 13, textDecoration: "none" }}>Terms &amp; Conditions →</Link>
-            <Link href="/privacy" style={{ color: "var(--primary)", fontSize: 13, textDecoration: "none" }}>Privacy Policy →</Link>
-          </div>
-        </div>
+      <div className="doc-links">
+        <Link href="/faq">Read the FAQ</Link>
+        <Link href="/terms">Terms &amp; Conditions</Link>
+        <Link href="/privacy">Privacy Policy</Link>
       </div>
-
-      <style>{`
-        .docs-body p { margin: 0 0 14px; }
-        .docs-body ul { margin: 0 0 14px; padding-left: 20px; }
-        .docs-body li { margin-bottom: 8px; }
-        .docs-body code { background: var(--neutral-tint); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
-        .docs-body h3 { font-size: 15px; font-weight: 700; color: var(--text); margin: 24px 0 10px; }
-      `}</style>
-    </div>
+    </DocPage>
   );
 }

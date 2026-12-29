@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useWallet, formatAddress, formatBalance } from "@/lib/wallet-context";
@@ -33,10 +32,7 @@ const ROLE_DASHBOARD: Record<string, string> = {
 function TaskedLogo() {
   return (
     <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
-      <div style={{ width: 32, height: 32, borderRadius: "var(--radius-sm)", overflow: "hidden", flexShrink: 0, position: "relative" }}>
-        <Image src="/logo.jpg" alt="Taskify" fill sizes="32px" style={{ objectFit: "cover" }} />
-      </div>
-      <span className="hidden sm:inline" style={{ fontWeight: 700, fontSize: 20, color: "var(--text)", letterSpacing: "-0.02em" }}>Taskify</span>
+      <span className="wordmark">taskify</span>
     </Link>
   );
 }
@@ -64,7 +60,7 @@ export default function Navbar() {
         .nav-link:hover { color: var(--text) !important; }
         .wallet-dropdown-item:hover { background: var(--border) !important; }
       `}</style>
-      <div className="nav-inner" style={{ maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", alignItems: "center" }}>
+      <div className="nav-inner" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, justifySelf: "start", minWidth: 0 }}>
           <BackButton />
           <TaskedLogo />

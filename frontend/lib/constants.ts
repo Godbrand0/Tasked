@@ -2,8 +2,8 @@
 // string everywhere (variables, API fields, role comparisons); this is
 // only what gets shown to users.
 export const ROLE_LABELS: Record<"creator" | "contributor", string> = {
-  creator: "Owner",
-  contributor: "Contributor",
+  creator: "Client",
+  contributor: "Freelancer",
 };
 
 export const TIERS = [
@@ -23,7 +23,7 @@ export const PATRON_TIERS = [
 ] as const;
 
 export const TASK_STATUSES: Record<string, { label: string; color: string; bg: string }> = {
-  GRANT_PENDING:  { label: "Grant Pending",  color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)" },
+  GRANT_PENDING:  { label: "Voting",  color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)" },
   OPEN:           { label: "Open",           color: "var(--success)", bg: "color-mix(in srgb, var(--success) 9%, transparent)" },
   ASSIGNED:       { label: "Assigned",       color: "var(--blue)", bg: "color-mix(in srgb, var(--blue-strong) 9%, transparent)" },
   IN_PROGRESS:    { label: "In Progress",    color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)" },
@@ -31,7 +31,7 @@ export const TASK_STATUSES: Record<string, { label: string; color: string; bg: s
   FUNDS_RELEASED: { label: "Payment Released", color: "var(--success)", bg: "color-mix(in srgb, var(--success) 9%, transparent)" },
   CANCELLED:      { label: "Cancelled",      color: "var(--text-dim)", bg: "var(--neutral-tint)" },
   EXPIRED:        { label: "Expired",        color: "var(--text-dim)", bg: "var(--neutral-tint)" },
-  GRANT_REJECTED: { label: "Grant Rejected", color: "var(--danger)", bg: "color-mix(in srgb, var(--danger-strong) 9%, transparent)" },
+  GRANT_REJECTED: { label: "Not funded", color: "var(--danger)", bg: "color-mix(in srgb, var(--danger-strong) 9%, transparent)" },
 };
 
 export const MUSD_DECIMALS = 18;
@@ -180,7 +180,7 @@ export function formatMUSD(amount: number): string {
 // per-token breakdown from actual completed-task data instead, which does
 // carry the correct token per task.
 // Mirrors Taskify.sol: SELF_FUNDED_FEE_BPS / GRANT_FUNDED_FEE_BPS.
-const FEE_BPS = { self: 300, grant: 500 } as const;
+export const FEE_BPS = { self: 300, grant: 500 } as const;
 
 /**
  * What one contributor was actually paid for a released task. approveAndRelease

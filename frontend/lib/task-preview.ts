@@ -28,8 +28,8 @@ const STATUS_LABEL: Record<string, string> = {
   FUNDS_RELEASED: "Completed",
   CANCELLED: "Cancelled",
   EXPIRED: "Expired",
-  GRANT_PENDING: "Grant pending",
-  GRANT_REJECTED: "Grant rejected",
+  GRANT_PENDING: "Voting",
+  GRANT_REJECTED: "Not funded",
 };
 
 // Output order of Taskify.tasks(), looked up by name so a reordered ABI can't shift fields.

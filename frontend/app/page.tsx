@@ -1,13 +1,17 @@
 "use client";
 
-import { useWallet, formatBalance, formatAddress } from "@/lib/wallet-context";
+import Link from "next/link";
+import { useWallet, formatAddress } from "@/lib/wallet-context";
+import { useAllTasks, mapOnChainTask } from "@/lib/use-taskify";
+import { useHiddenTaskIds, visibleTasks } from "@/lib/use-moderation";
+import { formatMUSD } from "@/lib/constants";
 import Address from "@/components/ui/Address";
+import { GOVERNANCE, SECURITY_REVIEWS } from "@/lib/constants";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { Megaphone, Hammer, HandCoins, HandHeart, LockKey, UsersThree, ShieldCheck, CheckCircle, Coins, CurrencyBtc, GithubLogo, UserCircle, Scales, Plus, ArrowRight } from "@phosphor-icons/react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import { Badge } from "@/components/ui/Badge";
-import { IconLock, IconShield, IconCode, IconGithub, IconArrow, IconCheck, IconCoins, IconUsers, IconVote, IconLink, IconGraduationCap, IconTarget, IconZap } from "@/components/icons";
+import { IconArrow } from "@/components/icons";
 
 // Landing page
 
@@ -15,7 +19,7 @@ import { IconLock, IconShield, IconCode, IconGithub, IconArrow, IconCheck, IconC
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "color-mix(in srgb, var(--primary) 7%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 16%, transparent)", borderRadius: 20, padding: "4px 14px", fontSize: 12, fontWeight: 600, color: "var(--primary)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>
+    <div style={{ display: "inline-block", background: "var(--pop)", color: "var(--ink)", border: "2px solid var(--border)", borderRadius: 6, padding: "4px 12px", fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 18, transform: "rotate(-1.5deg)" }}>
       {children}
     </div>
   );
@@ -23,7 +27,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 function Card({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
   return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 28, ...style }}>
+    <div className="poster-card" style={{ background: "var(--surface)", padding: 28, ...style }}>
       {children}
     </div>
   );
@@ -33,7 +37,21 @@ function Card({ children, style }: { children: React.ReactNode; style?: React.CS
 // viewport (one-shot — disconnects after triggering so it doesn't re-fire
 // on scroll-back-up). The hero animates on load instead via the .hero-in
 // CSS keyframe (no scroll trigger needed there since it's already on screen).
-function Reveal({ children, delay = 0, style }: { children: React.ReactNode; delay?: number; style?: React.CSSProperties }) {
+function useSeen(ref: React.RefObject<Element | null>) {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setSeen(true); observer.disconnect(); }
+    }, { threshold: 0.3 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return seen;
+}
+
+function Reveal({ children, delay = 0, style, className }: { children: React.ReactNode; delay?: number; style?: React.CSSProperties; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -56,6 +74,7 @@ function Reveal({ children, delay = 0, style }: { children: React.ReactNode; del
   return (
     <div
       ref={ref}
+      className={className}
       style={{
         opacity: visible ? 1 : 0,
         transform: visible ? "none" : "translateY(28px)",
@@ -75,7 +94,7 @@ const ROLE_DASHBOARD: Record<string, string> = {
   contributor: "/contributor",
 };
 
-const LANDING_NAV_LINKS: [string, string][] = [["/docs", "How it works"], ["#features", "Features"], ["/leaderboard", "Leaderboard"]];
+const LANDING_NAV_LINKS: [string, string][] = [["/docs", "How it works"], ["#questions", "Questions"], ["/leaderboard", "Leaderboard"]];
 
 function LandingNavbar() {
   const router = useRouter();
@@ -101,12 +120,9 @@ function LandingNavbar() {
       <style>{`.taskify-nav-link:hover { color: var(--text) !important; } .landing-btn-outline:hover { border-color: color-mix(in srgb, var(--primary) 50%, transparent) !important; color: var(--text) !important; box-shadow: var(--shadow-md) !important; } .landing-btn-primary:hover { background: var(--primary-strong) !important; }`}</style>
       {/* maxWidth is 1200 + 2×24px padding (not 1200) so the padded content area itself is exactly
           1200px wide, lining up with the unpadded maxWidth:1200 containers every section below uses */}
-      <div className="nav-inner" style={{ maxWidth: 1248, margin: "0 auto", boxSizing: "border-box", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", alignItems: "center" }}>
+      <div className="nav-inner" style={{ maxWidth: "none", margin: "0 auto", boxSizing: "border-box", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, justifySelf: "start" }}>
-          <div style={{ width: 32, height: 32, borderRadius: 8, overflow: "hidden", position: "relative", flexShrink: 0 }}>
-            <Image src="/logo.jpg" alt="Taskify" fill sizes="32px" style={{ objectFit: "cover" }} />
-          </div>
-          <span className="hidden sm:inline" style={{ fontWeight: 700, fontSize: 20, color: "var(--text)", letterSpacing: "-0.02em" }}>Taskify</span>
+          <span className="wordmark">taskify</span>
         </div>
 
         {/* Centered against the full bar width via the grid's auto middle column, not left/right sibling widths */}
@@ -123,7 +139,7 @@ function LandingNavbar() {
             <div ref={addressDropdownRef} style={{ position: "relative" }} className="hidden min-[1200px]:block">
               <button
                 onClick={() => setAddressDropdownOpen(o => !o)}
-                className="landing-btn-outline btn-motion"
+                className="poster-btn landing-btn-outline btn-motion"
                 style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text)", fontSize: 14, fontWeight: 600, padding: "8px 14px", background: "var(--surface)", border: "1px solid var(--border-strong)", borderRadius: 8, boxShadow: "var(--shadow-md)", cursor: "pointer", transition: "all 0.15s" }}>
                 <div style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--success)", flexShrink: 0 }} />
                 <span style={{ fontFamily: "var(--font-geist-mono)", fontSize: 13 }}>{formatAddress(address)}</span>
@@ -151,7 +167,7 @@ function LandingNavbar() {
           ) : (
             <button
               onClick={() => signIn()}
-              className="landing-btn-outline btn-motion hidden min-[1200px]:flex"
+              className="poster-btn landing-btn-outline btn-motion hidden min-[1200px]:flex"
               style={{ alignItems: "center", gap: 8, color: "var(--text)", fontSize: 14, fontWeight: 600, padding: "8px 14px", background: "var(--surface)", border: "1px solid var(--border-strong)", borderRadius: 8, boxShadow: "var(--shadow-md)", cursor: "pointer", transition: "all 0.15s" }}>
               Sign in
             </button>
@@ -163,8 +179,8 @@ function LandingNavbar() {
               if (!connected) { signIn(); return; }
               router.push(isRegistered ? dashboardHref : "/register");
             }}
-            className="landing-btn-primary btn-motion nav-mobile-btn"
-            style={{ background: "var(--primary)", color: "var(--bg)", fontSize: 14, fontWeight: 700, padding: "8px 18px", borderRadius: 8, border: "none", boxShadow: "0 4px 14px color-mix(in srgb, var(--primary) 35%, transparent)", cursor: "pointer", transition: "background 0.15s", display: "flex", alignItems: "center", gap: 6 }}>
+            className="poster-btn landing-btn-primary btn-motion nav-mobile-btn"
+            style={{ background: "var(--primary)", color: "var(--on-primary)", fontSize: 14, fontWeight: 700, padding: "8px 18px", borderRadius: 8, border: "none", boxShadow: "0 4px 14px color-mix(in srgb, var(--primary) 35%, transparent)", cursor: "pointer", transition: "background 0.15s", display: "flex", alignItems: "center", gap: 6 }}>
             {!connected ? "Sign up" : isRegistered ? "Dashboard" : "Finish sign-up"} <IconArrow />
           </button>
 
@@ -218,45 +234,50 @@ function LandingNavbar() {
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
-function MockTaskCard() {
+function HeroStickers() {
+  const { signIn } = useWallet();
+  const router = useRouter();
+  const cards = [
+    { title: "Post it", body: "Describe the job and set the pay", action: "Post a task", icon: <Megaphone size={34} weight="duotone" />, go: () => signIn("/create") },
+    { title: "Do it", body: "Apply for a job, or join an open task", action: "Find work", icon: <Hammer size={34} weight="duotone" />, go: () => router.push("/tasks") },
+    { title: "Get paid", body: "Your pay is released once the work is approved", action: "See how", icon: <HandCoins size={34} weight="duotone" />, go: () => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" }) },
+  ];
   return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 24, maxWidth: 340, width: "100%", boxShadow: "0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px var(--border)" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
-        <Badge color="green">● OPEN</Badge>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--success)", fontSize: 13, fontWeight: 700 }}>
-          <IconLock /> Reward secured
-        </div>
-      </div>
-      <h3 style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", margin: "0 0 6px", lineHeight: 1.4 }}>
-        Build an Analytics Dashboard
-      </h3>
-      <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 16px", lineHeight: 1.5 }}>
-        A React dashboard that shows sign-ups, activity and usage at a glance.
-      </p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        <Badge color="orange">500 MUSD</Badge>
-        <Badge color="purple">Mid-level · Senior</Badge>
-      </div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 16, borderTop: "1px solid var(--border)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg, var(--primary), var(--secondary))", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: "white" }}>S</div>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)" }}>Ada Labs</div>
-            <div style={{ fontSize: 11, color: "var(--text-dim)" }}>5 tasks posted</div>
-          </div>
-        </div>
-        <div style={{ background: "color-mix(in srgb, var(--primary) 9%, transparent)", color: "var(--primary)", fontSize: 12, fontWeight: 700, padding: "6px 14px", borderRadius: 8, border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)" }}>
-          Apply →
-        </div>
-      </div>
+    <div className="sticker-stack">
+      {cards.map(c => (
+        <button key={c.title} type="button" onClick={c.go} className="sticker">
+          <i>{c.icon}</i>
+          <b>{c.title}</b>
+          <span>{c.body}</span>
+          <em>{c.action} <ArrowRight size={14} weight="bold" /></em>
+        </button>
+      ))}
     </div>
   );
 }
 
-function FloatingBadge({ style, className, children }: { style: React.CSSProperties; className?: string; children: React.ReactNode }) {
+// Up to three open bounties from the contract; renders nothing when there are none.
+function LiveTasks() {
+  const { address } = useWallet();
+  const { data } = useAllTasks();
+  const hidden = useHiddenTaskIds();
+  const open = visibleTasks(data ?? [], hidden, address)
+    .map(t => mapOnChainTask(t, ""))
+    .filter(t => t.status === "OPEN" && t.deadline * 1000 > Date.now())
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 3);
+
+  if (open.length === 0) return null;
   return (
-    <div className={className} style={{ position: "absolute", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "8px 14px", boxShadow: "0 8px 24px rgba(0,0,0,0.4)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", ...style }}>
-      {children}
+    <div className="live">
+      {open.map(t => (
+        <Link key={t.id} href={`/tasks/${t.id}`} className="poster-card live-task">
+          <em>Live now</em>
+          <b>{formatMUSD(t.amount)} {t.token}</b>
+          <span>{t.title}</span>
+          <IconArrow />
+        </Link>
+      ))}
     </div>
   );
 }
@@ -264,63 +285,32 @@ function FloatingBadge({ style, className, children }: { style: React.CSSPropert
 function Hero() {
   const { signIn } = useWallet();
   return (
-    <section className="hero-section" style={{ padding: "96px 24px 80px", position: "relative", overflow: "hidden" }}>
-      <div style={{ position: "absolute", top: -200, left: "50%", transform: "translateX(-50%)", width: 800, height: 600, background: "radial-gradient(ellipse, color-mix(in srgb, var(--primary) 8%, transparent) 0%, transparent 70%)", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", top: 100, right: 100, width: 400, height: 400, background: "radial-gradient(ellipse, color-mix(in srgb, var(--secondary) 6%, transparent) 0%, transparent 70%)", pointerEvents: "none" }} />
-
-      <div style={{ maxWidth: 1200, margin: "0 auto", gridTemplateColumns: "1fr 1fr", gap: 64, alignItems: "center" }} className="block min-[1200px]:grid">
+    <section className="hero-section" style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 36, padding: "32px var(--gutter)", overflow: "hidden" }}>
+      <div className="poster-hero">
         <div>
-          <div className="hero-in" style={{ marginBottom: 24, animationDelay: "0ms" }}>
-            <Badge color="orange">
-              <IconLink size={11} /> Bounties for builders and communities
-            </Badge>
-          </div>
-          <h1 className="hero-in" style={{ fontSize: "clamp(36px, 5vw, 58px)", fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.03em", margin: "0 0 24px", color: "var(--text)", animationDelay: "60ms" }}>
-            The{" "}
-            <span style={{ background: "linear-gradient(90deg, var(--primary), var(--primary-strong))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
-              Bounty Board
-            </span>{" "}
-            that pays when the work is done
+          <h1 className="hero-in">
+            Post the work. <span className="hl">Or get paid for it.</span>
           </h1>
-          <p className="hero-in" style={{ fontSize: 18, color: "var(--text-muted)", textAlign: "justify", lineHeight: 1.7, margin: "0 0 36px", maxWidth: 480, animationDelay: "120ms" }}>
-            Post a task and set a reward. Hire one skilled contributor, or open it to your whole community. The reward is held safely and paid out the moment you approve the work.
+          <p className="hero-in" style={{ fontSize: 19, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 32px", maxWidth: 500, animationDelay: "80ms" }}>
+            Taskify connects people who need work done with people who can do it. The pay is set aside first and released when the work is approved.
           </p>
-          <div className="hero-in" style={{ display: "flex", gap: 12, flexWrap: "wrap", animationDelay: "180ms" }}>
-            <button onClick={() => signIn("/create")} className="btn-motion" style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
-              Post a Task <IconArrow />
+          <div className="hero-in" style={{ display: "flex", gap: 16, flexWrap: "wrap", animationDelay: "140ms" }}>
+            <button onClick={() => signIn("/create")} className="poster-btn btn-motion" style={{ background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 16, padding: "14px 28px", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+              Post a task <IconArrow />
             </button>
-            <a href="/tasks" className="btn-motion" style={{ background: "transparent", color: "var(--text)", fontWeight: 600, fontSize: 15, padding: "14px 28px", borderRadius: 10, textDecoration: "none", border: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 8 }}>
-              Find Work
-            </a>
+            <Link href="/tasks" className="poster-btn btn-motion" style={{ background: "var(--surface)", color: "var(--text)", fontWeight: 700, fontSize: 16, padding: "14px 28px", textDecoration: "none", display: "flex", alignItems: "center", gap: 8 }}>
+              Find work <IconArrow />
+            </Link>
           </div>
-          <div className="hero-in hero-stats" style={{ marginTop: 36, display: "flex", gap: 32, flexWrap: "wrap", animationDelay: "240ms" }}>
-            {[
-              { val: "3–5%", label: "Platform fee" },
-              { val: "30-day", label: "Wave rewards" },
-              { val: "2 task kinds", label: "Development · Community" },
-            ].map(({ val, label }) => (
-              <div key={label}>
-                <div style={{ fontSize: 22, fontWeight: 800, color: "var(--primary)" }}>{val}</div>
-                <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>{label}</div>
-              </div>
-            ))}
-          </div>
+          <p className="hero-in" style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 28, animationDelay: "200ms" }}>
+            Sign in with email or Google · 3–5% fee · no crypto know-how needed
+          </p>
         </div>
-
-        {/* Right side: task card mockup — each piece bobs on its own out-of-phase float loop for a livelier, less synchronized feel */}
-        <div className="hero-in hero-visual" style={{ display: "flex", justifyContent: "center", position: "relative", animationDelay: "150ms" }}>
-          <FloatingBadge className="float" style={{ top: -12, left: 20, color: "var(--success)", animationDuration: "2.2s", animationDelay: "0.1s" }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--success)", display: "inline-block" }} />
-            Reward held until approved
-          </FloatingBadge>
-          <div className="float" style={{ animationDuration: "2.8s", animationDelay: "0.3s" }}>
-            <MockTaskCard />
-          </div>
-          <FloatingBadge className="float" style={{ bottom: 16, right: 8, color: "var(--secondary-light)", animationDuration: "2.4s", animationDelay: "0.6s" }}>
-            <IconGraduationCap size={13} /> Matched by experience
-          </FloatingBadge>
+        <div className="hero-in" style={{ animationDelay: "150ms" }}>
+          <HeroStickers />
         </div>
       </div>
+      <LiveTasks />
     </section>
   );
 }
@@ -329,22 +319,22 @@ function Hero() {
 
 function TrustBar() {
   const items = [
-    { icon: <IconLock />, label: "Rewards held safely" },
-    { icon: <IconZap />, label: "Paid the moment work is approved" },
-    { icon: <IconGithub />, label: "GitHub or X verified" },
-    { icon: <IconCoins />, label: "Paid in MUSD or MEZO" },
-    { icon: <IconUsers />, label: "Sign in with email or Google" },
+    { icon: <CurrencyBtc size={20} weight="duotone" />, label: "Secured by Bitcoin" },
+    { icon: <GithubLogo size={20} weight="duotone" />, label: "Verified profiles" },
+    { icon: <LockKey size={20} weight="duotone" />, label: "Pay set aside upfront" },
+    { icon: <Coins size={20} weight="duotone" />, label: "Paid in digital dollars" },
+    { icon: <UserCircle size={20} weight="duotone" />, label: "Sign in with email, Google or a wallet" },
   ];
   return (
-    <div className="hidden md:block" style={{ borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "20px 24px" }}>
-      <Reveal style={{ maxWidth: 1200, margin: "0 auto", display: "flex", justifyContent: "center", alignItems: "center", gap: 48, flexWrap: "wrap" }}>
-        {items.map(({ icon, label }, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-dim)", fontSize: 13, fontWeight: 500 }}>
-            <span style={{ color: "var(--primary)" }}>{icon}</span>
-            {label}
+    <div className="ticker" style={{ borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "18px 0" }}>
+      <div className="ticker-track">
+        {[...items, ...items, ...items, ...items].map((item, i) => (
+          <div key={i} aria-hidden={i >= items.length}>
+            <span>{item.icon}</span>
+            {item.label}
           </div>
         ))}
-      </Reveal>
+      </div>
     </div>
   );
 }
@@ -352,63 +342,65 @@ function TrustBar() {
 // ─── How it works ─────────────────────────────────────────────────────────────
 
 function HowItWorks() {
+  const [open, setOpen] = useState<number | null>(null);
   const steps = [
-    {
-      num: "01",
-      title: "Post a Task",
-      desc: "Describe the work and set a reward in MUSD or MEZO. Choose a Development task for one experienced contributor, or a Community task anyone can join. The reward is set aside as soon as your task goes live.",
-      color: "var(--primary)",
-      icon: <IconLock size={28} />,
-    },
-    {
-      num: "02",
-      title: "Apply, or Just Join In",
-      desc: "Development tasks go to one contributor whose experience fits the job. Community tasks are open to everyone: join by sharing a link to what you did, no code needed.",
-      color: "var(--secondary)",
-      icon: <IconTarget size={28} />,
-    },
-    {
-      num: "03",
-      title: "Approve & Pay",
-      desc: "Approve the work and your contributor is paid straight away. On a Community task, pick up to 20 winners and the reward is split between them.",
-      color: "var(--success)",
-      icon: <IconZap size={28} />,
-    },
+    { title: "Set the pay", short: "The money is set aside the moment a task goes live.", more: "Post a job for one freelancer with the experience you need, or a community task anyone can join.", fill: "#FFD2A8", icon: <LockKey size={40} weight="duotone" /> },
+    { title: "Apply, or join in", short: "Jobs go to one freelancer. Community tasks are open to all.", more: "Your experience level is checked when you apply for a job. Community tasks only need a link to what you made.", fill: "#FFE4C7", icon: <UsersThree size={40} weight="duotone" /> },
+    { title: "Approve and pay", short: "Approving the work pays the freelancer automatically.", more: "Approve one freelancer's work, or pick several winners on a community task and share the pay between them.", fill: "#FFF0BD", icon: <HandCoins size={40} weight="duotone" /> },
   ];
 
   return (
-    <section id="how-it-works" style={{ padding: "96px 24px", background: "linear-gradient(180deg, var(--bg) 0, var(--bg-alt) 64px, var(--bg-alt) calc(100% - 64px), var(--bg) 100%)" }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-        <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
-          <SectionLabel>How it works</SectionLabel>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
-            Three simple steps
-          </h2>
-          <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12 }}>
-            Rewards are held safely until the work is approved, then paid out automatically.
-          </p>
-        </Reveal>
+    <section id="how-it-works" style={{ padding: "96px var(--gutter)", background: "var(--bg-alt)" }}>
+      <Reveal style={{ textAlign: "center", marginBottom: 56 }}>
+        <SectionLabel>How it works</SectionLabel>
+        <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
+          Three steps to get it done.
+        </h2>
+        <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12 }}>
+          Each step happens automatically. The Taskify team never holds your money.
+        </p>
+      </Reveal>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 24 }}>
-          {steps.map(({ num, title, desc, color, icon }, i) => (
-            <Reveal key={num} delay={i * 100}>
-              <Card style={{ position: "relative", overflow: "hidden" }}>
-                <div style={{ position: "absolute", top: -20, right: -10, fontSize: 80, opacity: 0.04, fontWeight: 900 }}>{num}</div>
-                <div style={{ color, marginBottom: 16 }}>{icon}</div>
-                <div style={{ fontSize: 12, fontWeight: 700, color, letterSpacing: "0.06em", marginBottom: 8 }}>{num}</div>
-                <h3 style={{ fontSize: 20, fontWeight: 700, color: "var(--text)", margin: "0 0 12px" }}>{title}</h3>
-                <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, margin: 0 }}>{desc}</p>
-                <div style={{ marginTop: 20, height: 2, borderRadius: 4, background: `linear-gradient(90deg, ${color}40, transparent)` }} />
-              </Card>
-            </Reveal>
-          ))}
-        </div>
+      <div className="howsteps">
+        {steps.map((step, i) => (
+          <Reveal key={step.title} delay={i * 100}>
+            <button type="button" className="poster-card step" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+              <i style={{ background: step.fill }}>{step.icon}</i>
+              <h3>{step.title}</h3>
+              <p>{step.short}</p>
+              <span className="more"><span>{step.more}</span></span>
+              <em><Plus size={15} weight="bold" /> {open === i ? "Less" : "More"}</em>
+            </button>
+          </Reveal>
+        ))}
       </div>
     </section>
   );
 }
 
 // ─── Experience Matching ──────────────────────────────────────────────────────
+
+const STAIR_FILLS = ["#FBF1EA", "#F6E4D8", "#FFD9BF", "#F2BC98", "#E0875A"];
+
+function Stairs({ tiers }: { tiers: { id: number; label: string; years: string }[] }) {
+  const ref = useRef<HTMLOListElement>(null);
+  const seen = useSeen(ref);
+  const [pick, setPick] = useState(0);
+  return (
+    <>
+    <ol ref={ref} className={seen ? "stairs in" : "stairs"}>
+      {tiers.map((tier, i) => (
+        <li key={tier.id} role="button" tabIndex={0} aria-pressed={pick === i} onClick={() => setPick(i)} onKeyDown={e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setPick(i))} style={{ "--step": i, background: STAIR_FILLS[i] } as React.CSSProperties}>
+          <b>{tier.label}</b>
+          <span>{tier.years}</span>
+          <i>{tier.id}</i>
+        </li>
+      ))}
+    </ol>
+    <p className="pick-note" aria-live="polite"><b>{tiers[pick].label}:</b> can apply for jobs that ask for this level.</p>
+    </>
+  );
+}
 
 function ExperienceSection() {
   const tiers = [
@@ -420,31 +412,32 @@ function ExperienceSection() {
   ];
 
   return (
-    <section style={{ padding: "96px 24px" }}>
-      {/* 3fr/2fr: the bullet list on the left needs more width than the tier card on the right. */}
-      <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr]" style={{ maxWidth: 1200, margin: "0 auto", gap: 64, alignItems: "center" }}>
+    <section style={{ padding: "96px var(--gutter)" }}>
+      {/* 3fr/2fr instead of an even split — the left column's "On-chain:" bullet needs the extra
+          width to stay on one line; the tier-ladder card on the right doesn't need the room. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2" style={{ maxWidth: "none", margin: "0 auto", gap: 64, alignItems: "center" }}>
         {/* Left */}
         <Reveal>
-          <SectionLabel>Experience matching</SectionLabel>
+          <SectionLabel>Experience levels</SectionLabel>
           <h2 style={{ fontSize: "clamp(26px, 3.5vw, 40px)", fontWeight: 800, letterSpacing: "-0.03em", margin: "0 0 20px", color: "var(--text)" }}>
             From{" "}
-            <span style={{ background: "linear-gradient(90deg, var(--primary), var(--primary-strong))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+            <span className="hl">
               "first to apply"
             </span>{" "}
             to "best fit applies"
           </h2>
           <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.8, margin: "0 0 28px" }}>
-            When you post a Development task, choose the experience range you need. Contributors set their level when they sign up, and Taskify checks the match whenever someone applies.
+            Clients choose the lowest and highest experience level for a job. Freelancers pick their level when they sign up, and it is checked when they apply.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {[
-              { label: "Owners", text: "Get applicants who genuinely fit the task scope." },
-              { label: "Contributors", text: "See a curated feed of relevant work, not noise." },
-              { label: "Checked for you", text: "People outside the range can't apply, so you only review the right fit." },
+              { label: "Clients", text: "Hear from people who fit the job." },
+              { label: "Freelancers", text: "See work that suits you." },
+              { label: "Fair for everyone", text: "The level check happens automatically and can't be skipped." },
             ].map(({ label, text }) => (
               <div key={label} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <div style={{ width: 20, height: 20, borderRadius: "50%", background: "color-mix(in srgb, var(--primary) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1, color: "var(--primary)" }}>
-                  <IconCheck />
+                  <CheckCircle size={18} weight="duotone" />
                 </div>
                 <div>
                   <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{label}: </span>
@@ -455,37 +448,13 @@ function ExperienceSection() {
           </div>
         </Reveal>
 
-        {/* Right side: tier ladder */}
-        <Reveal delay={150}>
-          <Card style={{ padding: 0, overflow: "hidden" }}>
-            <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--border)" }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase" }}>Experience Tiers</div>
-            </div>
-            {tiers.map((tier, i) => (
-              <div key={tier.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderBottom: i < tiers.length - 1 ? "1px solid var(--border)" : "none" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  <div style={{ width: 32, height: 32, borderRadius: 8, background: tier.bg, border: `1px solid ${tier.color}30`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, color: tier.color }}>
-                    {tier.id}
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{tier.label}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{tier.years}</div>
-                  </div>
-                </div>
-                <div style={{ fontSize: 11, fontWeight: 600, color: tier.color, background: tier.bg, padding: "4px 10px", borderRadius: 6, border: `1px solid ${tier.color}30` }}>
-                  Tier {tier.id}
-                </div>
-              </div>
-            ))}
-            <div style={{ padding: "14px 24px", background: "color-mix(in srgb, var(--primary) 4%, transparent)", borderTop: "1px solid color-mix(in srgb, var(--primary) 9%, transparent)", display: "flex", alignItems: "center", gap: 8 }}>
-              <IconShield />
-              <span style={{ fontSize: 12, color: "var(--primary)", fontWeight: 600 }}>Checked every time someone applies</span>
-            </div>
-          </Card>
-          <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", marginTop: 12, lineHeight: 1.6 }}>
-            This gate applies to <strong style={{ color: "var(--text-muted)" }}>Development tasks</strong> only. Community tasks (memes, bug write-ups, social bounties) are open to anyone, no tier required.
+        {/* Right side: tier stairs */}
+        <div>
+          <Stairs tiers={tiers} />
+          <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "center", marginTop: 14, lineHeight: 1.6 }}>
+            Levels apply to jobs only. Community tasks are open to anyone.
           </p>
-        </Reveal>
+        </div>
       </div>
     </section>
   );
@@ -498,49 +467,50 @@ function RolesSection() {
   const router = useRouter();
   const roles = [
     {
-      icon: <IconCode />,
+      icon: <Megaphone size={28} weight="duotone" />,
       color: "var(--primary)",
       bg: "color-mix(in srgb, var(--primary) 9%, transparent)",
-      title: "Owner",
-      subtitle: "Fund the work",
-      desc: "Post a Development task for one skilled contributor, or a Community task anyone can join. The reward is set aside when you post.",
+      title: "Client",
+      subtitle: "You need something done",
+      desc: "Describe the job, set the pay and choose who does it. The money is set aside when you post, and paid out when you approve the work.",
       features: [
-        "Fund it yourself, or ask the community grant pool to back it",
-        "Choose the experience level you need for Development tasks",
-        "Pick up to 20 winners on Community tasks; the reward splits evenly",
-        "Pay only when you approve the work",
-        "Earn Wave rewards for posting regularly",
+        "Hire one freelancer for a job, or open it to everyone",
+        "Choose the experience level you need",
+        "Reward several winners at once on community tasks",
+        "Pay only after you approve the work",
+        "Earn a monthly bonus when you pay for your own tasks",
       ],
       cta: "Post a Task",
       href: "/create",
     },
     {
-      icon: <IconUsers />,
+      icon: <Hammer size={28} weight="duotone" />,
       color: "var(--secondary)",
       bg: "color-mix(in srgb, var(--secondary) 9%, transparent)",
-      title: "Contributor",
-      subtitle: "Get paid to build, or just to show up",
-      desc: "Developers can apply to bounties that match their experience. Everyone else can join Community tasks (memes, bug reports, social posts), no code required.",
+      title: "Freelancer",
+      subtitle: "You want to earn",
+      desc: "Apply for jobs that match your experience, or join open community tasks like memes and write-ups. No coding needed for those.",
       features: [
-        "Development: bounties matched to your experience",
-        "Community: join with a link to your work, no experience needed",
-        "A lasting record of every task you complete",
-        "A public profile showing what you've earned",
+        "See jobs that fit your experience level",
+        "Join community tasks by sharing a link to your work",
+        "Keep a record of every job you finish",
+        "Show your earnings and history on a public profile",
       ],
       cta: "Find Work",
       href: "/tasks",
     },
     {
-      icon: <IconVote />,
+      icon: <HandHeart size={28} weight="duotone" />,
       color: "var(--success)",
       bg: "color-mix(in srgb, var(--success) 9%, transparent)",
-      title: "Support & Vote",
-      subtitle: "Shape what gets built, whatever your role",
-      desc: "Add MUSD to the community grant pool to back new tasks and earn Patron tiers. Approved voters help decide which grant requests get funded.",
+      title: "Supporter",
+      subtitle: "You want to back good ideas",
+      desc: "Add money to the community fund, which pays for tasks that benefit everyone. A small invited group currently votes on which ones.",
       features: [
-        "Support the grant pool and earn Patron tiers",
-        "Bronze → Silver → Gold → Diamond tiers",
-        "Vote for or against grant requests (invite-only for now)",
+        "Anyone with an account can add to the fund",
+        "Money added to the fund stays in the fund",
+        "Levels from Bronze to Diamond show your support",
+        "Voting is invite-only for now",
       ],
       cta: "Support & Vote",
       href: "/vote",
@@ -548,35 +518,38 @@ function RolesSection() {
   ];
 
   return (
-    <section style={{ padding: "96px 24px", background: "linear-gradient(180deg, var(--bg) 0, var(--bg-alt) 64px, var(--bg-alt) calc(100% - 64px), var(--bg) 100%)" }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+    <section style={{ padding: "96px var(--gutter)", background: "var(--bg-alt)" }}>
+      <div style={{ maxWidth: "none", margin: "0 auto" }}>
         <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
           <SectionLabel>Who is Taskify for?</SectionLabel>
           <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
-            Pick a role. Do it all.
+            Hire, earn, or support. Do any or all.
           </h2>
           <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12 }}>
-            Your role is how you identify, and you can switch it any time. It never limits what you can do: anyone can post, apply, support and vote.
+            Pick the one that sounds like you. You can change it any time, and it never limits what you can do.
           </p>
         </Reveal>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 24 }}>
           {roles.map(({ icon, color, bg, title, subtitle, desc, features, cta, href }, i) => (
-            <Reveal key={title} delay={i * 100} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 28, display: "flex", flexDirection: "column" }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: bg, border: `1px solid ${color}30`, display: "flex", alignItems: "center", justifyContent: "center", color, marginBottom: 20 }}>
+            <Reveal key={title} delay={i * 100} className="poster-card" style={{ background: "var(--surface)", padding: 28, display: "flex", flexDirection: "column" }}>
+              <div style={{ width: 56, height: 56, borderRadius: 12, background: bg, border: `1px solid ${color}30`, display: "flex", alignItems: "center", justifyContent: "center", color, marginBottom: 20 }}>
                 {icon}
               </div>
               <div style={{ fontSize: 11, fontWeight: 700, color, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 6 }}>{subtitle}</div>
               <h3 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: "0 0 10px" }}>{title}</h3>
               <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, margin: "0 0 24px" }}>{desc}</p>
+              <details className="role-more">
+                <summary>What you can do <Plus size={15} weight="bold" /></summary>
               <ul style={{ listStyle: "none", margin: "0 0 24px", padding: 0, display: "flex", flexDirection: "column", gap: 10, flexGrow: 1 }}>
                 {features.map((f) => (
                   <li key={f} style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 13, color: "var(--text-muted)" }}>
-                    <span style={{ color, flexShrink: 0, marginTop: 1 }}><IconCheck /></span>
+                    <span style={{ color, flexShrink: 0, marginTop: 1 }}><CheckCircle size={18} weight="duotone" /></span>
                     {f}
                   </li>
                 ))}
               </ul>
+              </details>
               <button onClick={() => (href === "/tasks" ? router.push(href) : signIn(href))} className="btn-motion" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px", borderRadius: 10, background: bg, border: `1px solid ${color}30`, color, fontSize: 14, fontWeight: 700, cursor: "pointer", width: "100%" }}>
                 {cta} <IconArrow />
               </button>
@@ -588,31 +561,130 @@ function RolesSection() {
   );
 }
 
+// ─── Protocol Mechanics ───────────────────────────────────────────────────────
+
+const FLOW_HELP = [
+  "A task asking for community money waits for a vote.",
+  "The task is live and the pay is set aside.",
+  "The client has chosen a freelancer.",
+  "The freelancer is doing the work.",
+  "The work is in, waiting for the client to approve.",
+  "The client approved, and the freelancer was paid.",
+];
+const FLOW = ["Voting", "Open", "Assigned", "In progress", "Submitted", "Paid"];
+
+function ProtocolSection() {
+  const [now, setNow] = useState(0);
+
+  const [held, setHeld] = useState(false);
+
+  useEffect(() => {
+    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setNow(n => (n + 1) % FLOW.length), 1300);
+    return () => clearInterval(timer);
+  }, [held]);
+
+  return (
+    <section style={{ padding: "96px var(--gutter)" }}>
+      <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
+        <SectionLabel>Follow along</SectionLabel>
+        <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
+          See where every task stands
+        </h2>
+      </Reveal>
+
+      <Reveal>
+        <ol className="flowline">
+          {FLOW.map((label, i) => (
+            <li key={label} className={i === now ? "done now" : i < now ? "done" : undefined}>
+              <button type="button" onClick={() => { setHeld(true); setNow(i); }}>
+                <i>{i + 1}</i>
+                {label}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p className="pick-note" aria-live="polite">{FLOW_HELP[now]}</p>
+        <p className="flow-note">
+          Voting is only for tasks paid by the community fund. Community tasks go straight from Open to Paid when the client picks winners.
+        </p>
+      </Reveal>
+
+      <Reveal delay={150}>
+        <div className="checks">
+          {SECURITY_REVIEWS.rounds.map(r => (
+            <a key={r.name} href="/docs#security-reviews" className="poster-card">
+              <b>{r.name}</b>
+              <span>{r.date}: {r.result}</span>
+            </a>
+          ))}
+        </div>
+        <p className="flow-note">
+          No independent security audit yet. Changes to the system need {GOVERNANCE.threshold} of {GOVERNANCE.signers.length} keyholders to agree.{" "}
+          <a href="/docs#security-reviews" style={{ color: "var(--primary)" }}>Read the findings</a> ·{" "}
+          <a href="/docs#governance" style={{ color: "var(--primary)" }}>Who can change the system</a>
+        </p>
+      </Reveal>
+    </section>
+  );
+}
+
+const QUESTIONS = [
+  ["What is a client?", "The person who needs something done. A client describes the job, sets the pay and approves the finished work."],
+  ["What is a freelancer?", "The person who does the job and gets paid for it. One account can be both a client and a freelancer."],
+  ["How do I know I will get paid?", "The client's money is set aside before the job starts. It is released when the client approves your work."],
+  ["Do I need to know about crypto?", "No. Sign in with your email or Google and an account is created for you. Payments are made in digital money, and each action has a very small network fee."],
+  ["What are MUSD and MEZO?", "The two currencies on Taskify. MUSD is a digital dollar. MEZO is the token of Mezo, the network Taskify runs on, and its price can change."],
+  ["What does it cost?", "Taskify keeps 3% of tasks you pay for yourself, and 5% of tasks paid from the community fund."],
+];
+
+function TokensSection() {
+  return (
+    <section id="questions" style={{ padding: "96px var(--gutter)", background: "var(--bg-alt)" }}>
+      <Reveal style={{ textAlign: "center", marginBottom: 48 }}>
+        <SectionLabel>New here?</SectionLabel>
+        <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
+          Questions people ask
+        </h2>
+      </Reveal>
+      <div className="answers">
+        {QUESTIONS.map(([q, a]) => (
+          <details key={q} className="poster-card">
+            <summary>{q}<Plus size={18} weight="bold" /></summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
+      <p className="flow-note"><a href="/faq" style={{ color: "var(--primary)" }}>Read all the answers</a></p>
+    </section>
+  );
+}
+
 // ─── CTA ──────────────────────────────────────────────────────────────────────
 
 function CTASection() {
   const { signIn } = useWallet();
   return (
-    <section style={{ padding: "96px 24px" }}>
-      <Reveal style={{ maxWidth: 960, margin: "0 auto", background: "linear-gradient(135deg, var(--surface) 0%, var(--bg-alt) 100%)", border: "1px solid color-mix(in srgb, var(--primary) 16%, transparent)", borderRadius: 24, padding: "64px 48px", textAlign: "center", position: "relative", overflow: "hidden" }}>
+    <section style={{ padding: "96px var(--gutter)" }}>
+      <Reveal style={{ maxWidth: "none", margin: "0 auto", background: "linear-gradient(135deg, var(--surface) 0%, var(--bg-alt) 100%)", border: "1px solid color-mix(in srgb, var(--primary) 16%, transparent)", borderRadius: 24, padding: "64px 48px", textAlign: "center", position: "relative", overflow: "hidden" }}>
         <div style={{ position: "absolute", top: -100, left: "50%", transform: "translateX(-50%)", width: 600, height: 400, background: "radial-gradient(ellipse, color-mix(in srgb, var(--primary) 10%, transparent) 0%, transparent 70%)", pointerEvents: "none" }} />
         <div style={{ position: "relative" }}>
           <SectionLabel>Get started</SectionLabel>
           <h2 style={{ fontSize: "clamp(30px, 5vw, 52px)", fontWeight: 800, letterSpacing: "-0.03em", margin: "0 0 20px", color: "var(--text)" }}>
-            Get work done, or get paid for it
+            Got something to get done?
           </h2>
           <p style={{ fontSize: 17, color: "var(--text-dim)", textAlign: "justify", margin: "0 auto 40px", maxWidth: 480, lineHeight: 1.7 }}>
-            Post a task, find paid work, or back the people building in your community.
+            Post a task, find work, or support good ideas.
           </p>
           <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
-            <button onClick={() => signIn("/create")} className="btn-motion" style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+            <button onClick={() => signIn("/create")} className="btn-motion" style={{ background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
               Post a Task <IconArrow />
             </button>
             <a href="/tasks" className="btn-motion" style={{ background: "color-mix(in srgb, var(--secondary) 9%, transparent)", color: "var(--secondary-light)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, textDecoration: "none", border: "1px solid color-mix(in srgb, var(--secondary) 19%, transparent)", display: "flex", alignItems: "center", gap: 8 }}>
               Find Work
             </a>
             <button onClick={() => signIn("/vote")} className="btn-motion" style={{ background: "color-mix(in srgb, var(--success) 9%, transparent)", color: "var(--success)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
-              Become a Patron
+              Become a supporter
             </button>
           </div>
         </div>
@@ -626,14 +698,17 @@ function CTASection() {
 
 export default function Home() {
   return (
-    <div className="font-(family-name:--font-geist-sans)">
+    <div className="poster font-(family-name:--font-geist-sans)">
       <LandingNavbar />
-      <Hero />
-      <div className="block md:hidden" style={{ height: 40 }} />
-      <TrustBar />
+      <div className="fold">
+        <Hero />
+        <TrustBar />
+      </div>
       <HowItWorks />
       <ExperienceSection />
       <RolesSection />
+      <ProtocolSection />
+      <TokensSection />
       <CTASection />
     </div>
   );

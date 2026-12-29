@@ -1,10 +1,12 @@
 "use client";
 
+import Select from "@/components/ui/Select";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAccount } from "wagmi";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
+import PageShell from "@/components/ui/PageShell";
+import { Notice } from "@/components/ui/Dashboard";
 import { TIERS, MAX_DESCRIPTION_LENGTH } from "@/lib/constants";
 import { useWallet } from "@/lib/wallet-context";
 import { TASKIFY_ADDRESS, tokenAddress } from "@/lib/taskify";
@@ -271,43 +273,32 @@ export default function CreatePage() {
   // Gate: must be connected + registered as creator
   if (!connected || !isRegistered) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-        <Navbar />
-        <div style={{ maxWidth: 500, margin: "120px auto", textAlign: "center", padding: "0 24px" }}>
-          <div style={{ display: "flex", justifyContent: "center", color: "var(--text-faint)", marginBottom: 20 }}><IconLock size={44} /></div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, color: "var(--text)", marginBottom: 12 }}>Sign in to post a task</h1>
-          <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, marginBottom: 28 }}>
-            You need a Taskify account to post a task. Sign up with email, Google or a wallet; it takes a minute.
-          </p>
-          <Link href="/register" className="btn-motion" style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 15, padding: "14px 32px", borderRadius: 12, textDecoration: "none", display: "inline-block" }}>
-            Sign up →
-          </Link>
-        </div>
-      </div>
+      <PageShell>
+        <Notice icon={<IconLock size={44} />} title="Sign in to post a task">
+          <p className="page-lead">You need a Taskify account to post a task. Sign up with email, Google or a wallet; it takes a minute.</p>
+          <Link href="/register" className="solid btn-motion">Sign up</Link>
+        </Notice>
+      </PageShell>
     );
   }
 
   if (submitted) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-        <Navbar />
-        <div style={{ maxWidth: 500, margin: "120px auto", textAlign: "center", padding: "0 24px" }}>
-          <div style={{ display: "flex", justifyContent: "center", color: "var(--success)", marginBottom: 20 }}>
-            {taskKind === "community" ? <IconMegaphone size={52} /> : fundingType === "self" ? <IconLock size={52} /> : <IconBallot size={52} />}
-          </div>
-          <h1 style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", marginBottom: 12 }}>
-            {heldForReview ? "Task posted, pending review" : taskKind === "community" ? "Community task is live!" : fundingType === "self" ? "Your task is live!" : "Grant request submitted!"}
-          </h1>
-          <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, marginBottom: 32 }}>
+      <PageShell>
+        <Notice
+          icon={taskKind === "community" ? <IconMegaphone size={52} /> : fundingType === "self" ? <IconLock size={52} /> : <IconBallot size={52} />}
+          title={heldForReview ? "Task posted, pending review" : taskKind === "community" ? "Community task is live!" : fundingType === "self" ? "Task posted and pay set aside!" : "Funding request sent!"}
+        >
+          <p className="page-lead" style={{ lineHeight: 1.7 }}>
             {taskKind === "community"
-              ? `Your ${numAmount.toLocaleString()} ${currency} reward is set aside and the task is open for anyone to join. Pick up to ${maxWinners} winners whenever you're ready.`
+              ? `${numAmount.toLocaleString()} ${currency} is set aside, and anyone can join. Pick up to ${maxWinners} winners from the submissions whenever you're ready.`
               : fundingType === "self"
-              ? `Your ${numAmount.toLocaleString()} ${currency} reward is set aside and your task is live on the bounty board.`
-              : "Your grant request is now open for a 3-day community vote. You'll be notified when it's decided."}
+              ? `${numAmount.toLocaleString()} ${currency} is now set aside. Your task is live.`
+              : "Your funding request now goes to a 3-day community vote."}
           </p>
           {heldForReview && (
             <div role="status" style={{ background: "color-mix(in srgb, var(--warning) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--warning) 30%, transparent)", borderRadius: 10, padding: "12px 16px", marginBottom: 24, fontSize: 13, color: "var(--text-muted)", textAlign: "left", lineHeight: 1.6 }}>
-              <strong style={{ color: "var(--text)" }}>Your task is being reviewed.</strong> Something in it matched our content guidelines, so it won&apos;t appear on the bounty board until our team checks it, usually within a day. You&apos;ll get a notification when it&apos;s approved.
+              <strong style={{ color: "var(--text)" }}>Your task is being reviewed.</strong> Something in it matched our content guidelines, so it won&apos;t appear in Find work until our team checks it, usually within a day. You&apos;ll get a notification when it&apos;s approved.
             </div>
           )}
           {descriptionSaveFailed && (
@@ -322,157 +313,64 @@ export default function CreatePage() {
           )}
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
             {createdTaskId !== null && (
-              <Link href={`/tasks/${createdTaskId}`} className="btn-motion" style={{ background: "var(--primary)", color: "var(--bg)", fontWeight: 700, fontSize: 14, padding: "12px 24px", borderRadius: 10, textDecoration: "none" }}>
+              <Link href={`/tasks/${createdTaskId}`} className="btn-motion" style={{ background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 14, padding: "12px 24px", borderRadius: 10, textDecoration: "none" }}>
                 View Your Task →
               </Link>
             )}
-            <Link href="/tasks" className="btn-motion" style={{ background: createdTaskId !== null ? "var(--neutral-tint)" : "var(--primary)", color: createdTaskId !== null ? "var(--text-muted)" : "var(--bg)", fontWeight: createdTaskId !== null ? 600 : 700, fontSize: 14, padding: "12px 24px", borderRadius: 10, textDecoration: "none", border: createdTaskId !== null ? "1px solid var(--border)" : "none" }}>
-              View Bounty Board
+            <Link href="/tasks" className="btn-motion" style={{ background: createdTaskId !== null ? "var(--neutral-tint)" : "var(--primary)", color: createdTaskId !== null ? "var(--text-muted)" : "var(--on-primary)", fontWeight: createdTaskId !== null ? 600 : 700, fontSize: 14, padding: "12px 24px", borderRadius: 10, textDecoration: "none", border: createdTaskId !== null ? "1px solid var(--border)" : "none" }}>
+              See open tasks
             </Link>
-            <Link href="/creator" className="btn-motion" style={{ background: "var(--neutral-tint)", color: "var(--text-muted)", fontWeight: 600, fontSize: 14, padding: "12px 24px", borderRadius: 10, textDecoration: "none", border: "1px solid var(--border)" }}>
+            <Link href="/creator" className="btn-motion" style={{ background: "var(--bg)", color: "var(--text-muted)", fontWeight: 600, fontSize: 14, padding: "12px 24px", borderRadius: 10, textDecoration: "none", border: "1px solid var(--border)" }}>
               My Dashboard
             </Link>
           </div>
-        </div>
-      </div>
+        </Notice>
+      </PageShell>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <Navbar />
-
-      <div style={{ maxWidth: 780, margin: "0 auto", padding: "48px 24px" }}>
-        <div style={{ marginBottom: 36 }}>
-          <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 6 }}>
-            <Link href="/creator" style={{ color: "var(--text-dim)", textDecoration: "none" }}>My Dashboard</Link> → Post Task
-          </div>
-          <h1 style={{ fontSize: 32, fontWeight: 800, color: "var(--text)", margin: "0 0 8px", letterSpacing: "-0.02em" }}>Post a Task</h1>
-          <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", margin: 0 }}>Set a reward, and pay only when the work is done.</p>
+    <PageShell>
+      <div className="page">
+        <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 6 }}>
+          <Link href="/creator" style={{ color: "var(--text-dim)", textDecoration: "none" }}>My Dashboard</Link> / Post task
         </div>
+        <h1 className="page-title">Post a task</h1>
+        <p className="page-lead">Describe the job, set the pay, and choose who does it.</p>
 
-        {/* Task kind toggle */}
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 6, display: "flex", gap: 4, marginBottom: 12 }}>
-          {(["development", "community"] as TaskKind[]).map(kind => (
-            <button key={kind} onClick={() => handleTaskKindChange(kind)} className="btn-motion"
-              style={{ flex: 1, background: taskKind === kind ? "var(--secondary)" : "transparent", color: taskKind === kind ? "var(--text)" : "var(--text-muted)", fontWeight: 700, fontSize: 14, padding: "11px", borderRadius: 10, border: "none", cursor: "pointer", transition: "all var(--duration-fast) ease", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-              {kind === "development" ? <IconCode size={15} /> : <IconMegaphone size={15} />} {kind === "development" ? "Development" : "Community"}
-            </button>
-          ))}
-        </div>
-        <div style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.6, marginBottom: 28 }}>
-          {taskKind === "development"
-            ? "One contributor applies, you assign them, they get paid on approval."
-            : "Anyone can join by sharing a link to what they did. You pick the winners and the reward splits evenly between them."}
-        </div>
-
-        {/* Funding type toggle — grant-funded only supported for Development tasks */}
-        {taskKind === "development" && (
-          <>
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: 6, display: "flex", gap: 4, marginBottom: 28 }}>
-              {(["self", "grant"] as FundingType[]).map(type => (
-                <button key={type} onClick={() => setFundingType(type)} className="btn-motion"
-                  style={{ flex: 1, background: fundingType === type ? "var(--primary)" : "transparent", color: fundingType === type ? "var(--bg)" : "var(--text-muted)", fontWeight: 700, fontSize: 14, padding: "11px", borderRadius: 10, border: "none", cursor: "pointer", transition: "all var(--duration-fast) ease", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                  {type === "self" ? <IconLock size={15} /> : <IconLandmark size={15} />} {type === "self" ? "Self-Funded (3% fee)" : "Apply for Grant (5% fee)"}
-                </button>
-              ))}
-            </div>
-
-            {fundingType === "grant" && (
-              <div style={{ background: "color-mix(in srgb, var(--secondary) 5%, transparent)", border: "1px solid color-mix(in srgb, var(--secondary) 19%, transparent)", borderRadius: 12, padding: "14px 16px", marginBottom: 28, fontSize: 13, color: "var(--secondary-light)", lineHeight: 1.7 }}>
-                Grant requests go to a <strong>3-day community vote</strong>. If it passes, the community grant pool pays the reward and your task opens automatically.
+        <div className="page-columns">
+          <div className="stack">
+            <section className="panel stack" style={{ gap: 12 }}>
+              <h2 className="panel-title" style={{ marginBottom: 4 }}>What kind of task?</h2>
+              <div className="choices">
+                {(["development", "community"] as TaskKind[]).map(kind => (
+                  <button key={kind} type="button" aria-pressed={taskKind === kind} onClick={() => handleTaskKindChange(kind)} className="choice">
+                    <b>{kind === "development" ? <IconCode size={16} /> : <IconMegaphone size={16} />} {kind === "development" ? "Development" : "Community"}</b>
+                    <span>{kind === "development" ? "One freelancer applies, you choose them, and they get paid when you approve." : "Anyone can join by sharing their work. You pick the winners and they share the pay."}</span>
+                  </button>
+                ))}
               </div>
-            )}
-          </>
-        )}
-
-        {taskKind === "community" && (
-          <div style={{ background: "color-mix(in srgb, var(--primary) 4%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 13%, transparent)", borderRadius: 12, padding: "14px 16px", marginBottom: 28, fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7 }}>
-            Community tasks are self-funded only (3% fee); grant-funded community tasks aren't supported yet.
-          </div>
-        )}
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          {/* Title */}
-          <Field label="Task Title" required hint="keep it small: one clear, bite-sized deliverable">
-            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Fix broken footer layout on mobile" maxLength={200}
-              style={inputStyle}
-              onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-              onBlur={e => (e.target.style.borderColor = "var(--border)")} />
-            <div style={{ fontSize: 12, color: "color-mix(in srgb, var(--text-faint) 50%, transparent)", marginTop: 4, textAlign: "right" }}>{title.length}/200</div>
-          </Field>
-
-          {/* Topic + Currency row */}
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_200px]" style={{ gap: 16 }}>
-            <Field label="Task Topic" required>
-              <select value={topic} onChange={e => setTopic(e.target.value)} style={{ ...inputStyle, cursor: "pointer" }}>
-                {TASK_TOPICS.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
-            </Field>
-            <Field label="Payment Currency" required hint={fundingType === "grant" ? "Grant tasks pay out in MUSD from the patron pool" : undefined}>
-              <div style={{ display: "flex", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: 4, gap: 4 }}>
-                {(["MUSD", "MEZO"] as Currency[]).map(c => {
-                  const disabled = fundingType === "grant" && c === "MEZO";
-                  return (
-                    <button key={c} disabled={disabled} onClick={() => setCurrency(c)} className={disabled ? undefined : "btn-motion"}
-                      style={{ flex: 1, background: currency === c ? (c === "MUSD" ? "color-mix(in srgb, var(--success) 13%, transparent)" : "color-mix(in srgb, var(--secondary-light) 13%, transparent)") : "transparent", color: disabled ? "color-mix(in srgb, var(--text-faint) 50%, transparent)" : currency === c ? (c === "MUSD" ? "var(--success)" : "var(--secondary-light)") : "var(--text-dim)", fontWeight: 700, fontSize: 13, padding: "8px 4px", borderRadius: 8, border: `1px solid ${currency === c ? (c === "MUSD" ? "color-mix(in srgb, var(--success) 25%, transparent)" : "color-mix(in srgb, var(--secondary-light) 25%, transparent)") : "transparent"}`, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.6 : 1 }}>
-                      {c}
+              {taskKind === "development" ? (
+                <div className="choices">
+                  {(["self", "grant"] as FundingType[]).map(type => (
+                    <button key={type} type="button" aria-pressed={fundingType === type} onClick={() => setFundingType(type)} className="choice">
+                      <b>{type === "self" ? <IconLock size={16} /> : <IconLandmark size={16} />} {type === "self" ? "I'll pay (3% fee)" : "Ask the community fund (5% fee)"}</b>
+                      <span>{type === "self" ? "You set the money aside now." : "The community votes on paying for it."}</span>
                     </button>
-                  );
-                })}
-              </div>
-            </Field>
-          </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="hint-box">You pay for community tasks yourself (3% fee). The community fund can't pay for them yet.</div>
+              )}
+              {fundingType === "grant" && (
+                <div className="hint-box">
+                  Funding requests get a <strong>3-day community vote</strong>. Voting strength comes from Bitcoin locked on Mezo Earn, and is limited to an invited group of veBTC holders. If it passes, the community fund sets the MUSD aside automatically.
+                </div>
+              )}
+            </section>
 
-          {/* Description */}
-          <Field label="Description" required hint="scope it to a few hours–a couple of days of work">
-            <textarea value={description} onChange={e => setDescription(e.target.value)}
-              placeholder="Describe the task scope, deliverables, acceptance criteria, and any technical requirements. Given the bounty size, keep this to a single well-defined fix or improvement (e.g. 'make the dashboard page responsive on mobile') rather than an open-ended feature." rows={8}
-              style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit", lineHeight: 1.7, minHeight: 160 }}
-              onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-              onBlur={e => (e.target.style.borderColor = descriptionTooLong ? "color-mix(in srgb, var(--danger) 45%, transparent)" : "var(--border)")} />
-            {description.trim().length > MAX_DESCRIPTION_LENGTH * 0.8 && (
-              <div style={{ marginTop: 6, fontSize: 12, color: descriptionTooLong ? "var(--danger)" : "var(--text-dim)", textAlign: "right" }}>
-                {description.trim().length.toLocaleString()} / {MAX_DESCRIPTION_LENGTH.toLocaleString()}
-                {descriptionTooLong && " — too long to save"}
-              </div>
-            )}
-          </Field>
-
-          {/* Grant justification */}
-          {fundingType === "grant" && (
-            <Field label="Why should this be grant-funded?" required hint="Explain who benefits and why the community should fund it. Voters read this before deciding.">
-              <textarea value={grantJustification} onChange={e => setGrantJustification(e.target.value)}
-                placeholder="e.g. This open-source tool would save every team in the community from building the same thing themselves..." rows={5}
-                style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit", lineHeight: 1.7 }}
-                onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--secondary-light) 31%, transparent)")}
-                onBlur={e => (e.target.style.borderColor = "var(--border)")} />
-              <div style={{ fontSize: 12, color: grantJustification.length < 20 ? "var(--danger)" : "var(--text-dim)", marginTop: 4 }}>
-                {grantJustification.length < 20 ? `${20 - grantJustification.length} more chars required` : "✓ Good"} · {grantJustification.length} chars
-              </div>
-            </Field>
-          )}
-
-          {/* Amount + fee breakdown */}
-          <Field label={fundingType === "self" ? `Bounty Amount (${currency})` : `Requested Amount (${currency})`} required>
-            <div style={{ position: "relative" }}>
-              <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 500" min="1"
-                style={{ ...inputStyle, paddingRight: 64 }}
-                onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-                onBlur={e => (e.target.style.borderColor = "var(--border)")} />
-              <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 700, color: currency === "MUSD" ? "var(--success)" : "var(--secondary-light)" }}>{currency}</span>
-            </div>
-            {numAmount >= 1 && (
-              <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "14px 16px", marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-                <Row label="Gross deposit" value={`${numAmount.toLocaleString()} ${currency}`} />
-                <Row label={`Platform fee (${fee * 100}%)`} value={`−${feeAmt.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`} valueColor="var(--text-muted)" />
-                <div style={{ height: 1, background: "var(--border)" }} />
-                <Row label="Contributor receives" value={`${netAmt.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`} valueColor="var(--success)" bold />
-              </div>
-            )}
-          </Field>
-
-          {/* GitHub issue link — development tasks only */}
+            <section className="panel stack" style={{ gap: 20 }}>
+              <h2 className="panel-title" style={{ marginBottom: 0 }}>The work</h2>
           {taskKind === "development" && (
             <Field label="GitHub Issue" hint="Paste a GitHub issue URL to auto-fill title and description">
               <div style={{ position: "relative" }}>
@@ -483,9 +381,7 @@ export default function CreatePage() {
                   value={githubIssueUrl}
                   onChange={e => handleGithubIssueLink(e.target.value)}
                   placeholder="https://github.com/org/repo/issues/123"
-                  style={{ ...inputStyle, paddingLeft: 38, paddingRight: githubIssueFetching ? 40 : 14 }}
-                  onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-                  onBlur={e => (e.target.style.borderColor = githubIssueData ? "color-mix(in srgb, var(--success) 31%, transparent)" : "var(--border)")}
+                  className="control" style={{ paddingLeft: 38, paddingRight: githubIssueFetching ? 40 : 14 }}
                 />
                 {githubIssueFetching && (
                   <div style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: "var(--text-dim)" }}>…</div>
@@ -506,83 +402,28 @@ export default function CreatePage() {
               )}
             </Field>
           )}
-
-          {/* Experience range — development only */}
-          {taskKind === "development" && (
-            <Field label="Experience Range" required>
-              <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: 20 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginBottom: 16 }}>
-                  {(["min", "max"] as const).map(bound => (
-                    <div key={bound}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>{bound === "min" ? "Minimum tier" : "Maximum tier"}</div>
-                      <select value={bound === "min" ? expMin : expMax}
-                        onChange={e => bound === "min" ? setExpMin(Number(e.target.value)) : setExpMax(Number(e.target.value))}
-                        style={{ width: "100%", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 8, padding: "10px 12px", fontSize: 14, color: "var(--text)", outline: "none", cursor: "pointer" }}>
-                        {TIERS.map(t => <option key={t.id} value={t.id} disabled={bound === "max" ? t.id < expMin : t.id > expMax}>{t.label} · {t.years}</option>)}
-                      </select>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {TIERS.filter(t => t.id >= expMin && t.id <= expMax).map(t => (
-                    <span key={t.id} style={{ background: t.bg, color: t.color, border: `1px solid ${t.color}30`, borderRadius: 6, padding: "3px 10px", fontSize: 12, fontWeight: 600 }}>{t.label}</span>
-                  ))}
-                </div>
+          <Field label="Task Title" required hint="keep it small: one clear, bite-sized deliverable">
+            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Fix broken footer layout on mobile" maxLength={200}
+              className="control" />
+            <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 4, textAlign: "right" }}>{title.length}/200</div>
+          </Field>
+          <Field label="Task Topic" required>
+              <Select label="Topic" value={topic} onChange={setTopic} options={TASK_TOPICS.map(t => ({ value: t, label: t }))} />
+            </Field>
+          <Field label="Description" required hint="scope it to a few hours–a couple of days of work">
+            <textarea value={description} onChange={e => setDescription(e.target.value)}
+              placeholder="Describe the task scope, deliverables, acceptance criteria, and any technical requirements. Given the pay, keep this to a single well-defined fix or improvement (e.g. 'make the dashboard page responsive on mobile') rather than an open-ended feature." rows={8}
+              className="control" style={{ resize: "vertical", fontFamily: "inherit", lineHeight: 1.7, minHeight: 160 }} />
+            {description.trim().length > MAX_DESCRIPTION_LENGTH * 0.8 && (
+              <div style={{ marginTop: 6, fontSize: 12, color: descriptionTooLong ? "var(--danger)" : "var(--text-dim)", textAlign: "right" }}>
+                {description.trim().length.toLocaleString()} / {MAX_DESCRIPTION_LENGTH.toLocaleString()}
+                {descriptionTooLong && " — too long to save"}
               </div>
-              {expMin > expMax && <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 6 }}>Minimum must be ≤ maximum</div>}
-            </Field>
-          )}
-
-          {/* Number of winners — community only */}
-          {taskKind === "community" && (
-            <Field label="Number of Winners" required hint="Owner picks up to this many participants; payout splits evenly">
-              <input type="number" value={maxWinners} onChange={e => setMaxWinners(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} min={1} max={20}
-                style={inputStyle}
-                onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-                onBlur={e => (e.target.style.borderColor = "var(--border)")} />
-              {numAmount >= 1 && (
-                <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 8 }}>
-                  Each winner receives roughly <strong style={{ color: "var(--success)" }}>{perWinnerAmt.toLocaleString(undefined, { maximumFractionDigits: 2 })} {currency}</strong> if all {maxWinners} slots are paid.
-                </div>
-              )}
-            </Field>
-          )}
-
-          {/* Deadline — self-funded only */}
-          {fundingType === "self" && (
-            <Field label="Deadline" required hint="Date the work must be completed by">
-              <input
-                type="date"
-                value={deadline}
-                onChange={e => setDeadline(e.target.value)}
-                min={new Date(Date.now() + 86400000).toISOString().split("T")[0]}
-                style={{ ...inputStyle, colorScheme: "dark", cursor: "pointer" }}
-                onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-                onBlur={e => (e.target.style.borderColor = "var(--border)")}
-              />
-            </Field>
-          )}
-
-          {/* Work duration — grant-funded only. The voting window is fixed
-              at 3 days on-chain; this is separate — how long the creator
-              gets to actually deliver *if* the grant is approved. */}
-          {fundingType === "grant" && (
-            <Field label="Time to Complete (if approved)" required hint="Starts counting once the grant is approved, not from today: the 3-day vote happens first">
-              <select value={workDurationDays} onChange={e => setWorkDurationDays(Number(e.target.value))}
-                style={{ ...inputStyle, cursor: "pointer" }}
-                onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--secondary-light) 31%, transparent)")}
-                onBlur={e => (e.target.style.borderColor = "var(--border)")}>
-                {[7, 14, 30, 60, 90].map(d => <option key={d} value={d}>{d} days</option>)}
-              </select>
-            </Field>
-          )}
-
-          {/* Tags */}
-          <Field label="Tags" hint="Comma separated (helps contributors search and filter)">
+            )}
+          </Field>
+          <Field label="Tags" hint="Comma separated (helps freelancers find it)">
             <input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g. React, Solidity, TypeScript"
-              style={inputStyle}
-              onFocus={e => (e.target.style.borderColor = "color-mix(in srgb, var(--primary) 31%, transparent)")}
-              onBlur={e => (e.target.style.borderColor = "var(--border)")} />
+              className="control" />
             {tags.trim() && (
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
                 {tags.split(",").map(t => t.trim()).filter(Boolean).map(t => (
@@ -591,14 +432,12 @@ export default function CreatePage() {
               </div>
             )}
           </Field>
-
-          {/* Image upload */}
           <Field label="Attachments" hint="Up to 5 images, 4 MB each: screenshots, mockups, diagrams (PNG, JPG, GIF, WebP). Everyone who opens the task can see them.">
             <input ref={fileInputRef} type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" onChange={handleImageUpload} style={{ display: "none" }} />
             <div
               onClick={() => images.length < 5 && fileInputRef.current?.click()}
               className={images.length < 5 ? "border-hover" : undefined}
-              style={{ border: "2px dashed var(--border)", borderRadius: 12, padding: "24px", textAlign: "center", cursor: images.length < 5 ? "pointer" : "default", transition: "border-color var(--duration-fast) ease", background: "var(--surface)" }}
+              style={{ border: "2px dashed var(--border)", borderRadius: 18, padding: "24px", textAlign: "center", cursor: images.length < 5 ? "pointer" : "default", transition: "border-color var(--duration-fast) ease", background: "var(--bg)" }}
             >
               <div style={{ display: "flex", justifyContent: "center", color: "var(--text-faint)", marginBottom: 8 }}><IconImage size={26} /></div>
               <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-muted)" }}>
@@ -625,65 +464,140 @@ export default function CreatePage() {
               </div>
             )}
           </Field>
+            </section>
 
-          {/* Submit info */}
-          <div style={{ background: "color-mix(in srgb, var(--primary) 4%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 13%, transparent)", borderRadius: 12, padding: "14px 16px", fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6 }}>
-            {taskKind === "community"
-              ? <>You&apos;ll confirm a payment of <strong style={{ color: "var(--primary)" }}>{numAmount || "..."} {currency}</strong>. It&apos;s held safely until you pick up to {maxWinners} winners, then paid to them.</>
-              : fundingType === "self"
-              ? <>You&apos;ll confirm a payment of <strong style={{ color: "var(--primary)" }}>{numAmount || "..."} {currency}</strong>. It&apos;s held safely until you approve the work, then paid to your contributor.</>
-              : <>Nothing is charged to you. The community votes on whether the grant pool pays for this task.</>}
+            <section className="panel stack" style={{ gap: 20 }}>
+              <h2 className="panel-title" style={{ marginBottom: 0 }}>Payment and timing</h2>
+          <Field label="Payment Currency" required hint={fundingType === "grant" ? "Community-funded tasks pay in MUSD" : undefined}>
+              <div className="chips">
+                {(["MUSD", "MEZO"] as Currency[]).map(c => (
+                  <button key={c} type="button" aria-pressed={currency === c} disabled={fundingType === "grant" && c === "MEZO"} onClick={() => setCurrency(c)} className="chip">
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          <Field label={fundingType === "self" ? `Pay (${currency})` : `Requested Amount (${currency})`} required>
+            <div style={{ position: "relative" }}>
+              <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 500" min="1"
+                className="control" style={{ paddingRight: 64 }} />
+              <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 700, color: currency === "MUSD" ? "var(--success)" : "var(--secondary-light)" }}>{currency}</span>
+            </div>
+          </Field>
+          {fundingType === "grant" && (
+            <Field label="Why should the community pay for this?" required hint="Explain the public good, ecosystem value, and why this can't be self-funded. Voters read this.">
+              <textarea value={grantJustification} onChange={e => setGrantJustification(e.target.value)}
+                placeholder="e.g. This open-source indexer would eliminate the need for every Mezo dApp to run its own node, saving the ecosystem $500–$2k/month per team..." rows={5}
+                className="control" style={{ resize: "vertical", fontFamily: "inherit", lineHeight: 1.7 }} />
+              <div style={{ fontSize: 12, color: grantJustification.length < 20 ? "var(--danger)" : "var(--text-dim)", marginTop: 4 }}>
+                {grantJustification.length < 20 ? `${20 - grantJustification.length} more chars required` : "✓ Good"} · {grantJustification.length} chars
+              </div>
+            </Field>
+          )}
+          {taskKind === "development" && (
+            <Field label="Experience Range" required>
+              <div className="inset">
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginBottom: 16 }}>
+                  {(["min", "max"] as const).map(bound => (
+                    <div key={bound}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>{bound === "min" ? "Lowest level" : "Highest level"}</div>
+                      <Select label={bound === "min" ? "Lowest level" : "Highest level"} value={bound === "min" ? expMin : expMax} onChange={v => bound === "min" ? setExpMin(v) : setExpMax(v)}
+                        options={TIERS.map(t => ({ value: t.id, label: t.label, hint: t.years, disabled: bound === "max" ? t.id < expMin : t.id > expMax }))} />
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {TIERS.filter(t => t.id >= expMin && t.id <= expMax).map(t => (
+                    <span key={t.id} style={{ background: t.bg, color: t.color, border: `1px solid ${t.color}30`, borderRadius: 6, padding: "3px 10px", fontSize: 12, fontWeight: 600 }}>{t.label}</span>
+                  ))}
+                </div>
+              </div>
+              {expMin > expMax && <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 6 }}>Minimum must be ≤ maximum</div>}
+            </Field>
+          )}
+          {taskKind === "community" && (
+            <Field label="Number of Winners" required hint="You pick up to this many people, and they share the pay equally">
+              <input type="number" value={maxWinners} onChange={e => setMaxWinners(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} min={1} max={20}
+                className="control" />
+              {numAmount >= 1 && (
+                <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 8 }}>
+                  Each winner receives roughly <strong style={{ color: "var(--success)" }}>{perWinnerAmt.toLocaleString(undefined, { maximumFractionDigits: 2 })} {currency}</strong> if all {maxWinners} slots are paid.
+                </div>
+              )}
+            </Field>
+          )}
+          {fundingType === "self" && (
+            <Field label="Deadline" required hint="Date the work must be completed by">
+              <input
+                type="date"
+                value={deadline}
+                onChange={e => setDeadline(e.target.value)}
+                min={new Date(Date.now() + 86400000).toISOString().split("T")[0]}
+                className="control" style={{ cursor: "pointer" }}
+              />
+            </Field>
+          )}
+          {fundingType === "grant" && (
+            <Field label="Time to Complete (if approved)" required hint="Starts counting from approval, not from today: the 3-day vote happens first">
+              <Select label="Time allowed for the work" value={workDurationDays} onChange={setWorkDurationDays} options={[7, 14, 30, 60, 90].map(d => ({ value: d, label: `${d} days` }))} />
+            </Field>
+          )}
+            </section>
           </div>
 
-          {submitError && (
-            <div style={{ fontSize: 13, color: "var(--danger)", background: "color-mix(in srgb, var(--danger) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger) 19%, transparent)", borderRadius: 10, padding: "10px 14px" }}>
-              {submitError}
+          <div className="block-primary sticky-side" style={{ padding: 24 }}>
+            <div style={{ fontSize: 13, color: "var(--text-dim)" }}>{fundingType === "self" ? "You lock" : "You request"}</div>
+            <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.15, overflowWrap: "anywhere" }}>
+              {numAmount.toLocaleString()} <span style={{ fontSize: 18, fontWeight: 600 }}>{currency}</span>
             </div>
-          )}
-
-          <button disabled={!valid || submitting} onClick={handleSubmit} className="btn-motion"
-            style={{ background: valid ? "var(--primary)" : "var(--border)", color: valid ? "var(--bg)" : "color-mix(in srgb, var(--text-faint) 53%, transparent)", fontWeight: 700, fontSize: 16, padding: "16px", borderRadius: 12, border: "none", cursor: valid ? "pointer" : "not-allowed", transition: "all 0.15s", opacity: submitting ? 0.7 : 1 }}>
-            {submitting ? "Submitting…" : taskKind === "community" ? `Post with ${numAmount || "..."} ${currency} reward →` : fundingType === "self" ? `Post with ${numAmount || "..."} ${currency} reward →` : "Submit grant request →"}
-          </button>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, margin: "16px 0", paddingTop: 16, borderTop: "1px solid var(--border)" }}>
+              <Row label={`Platform fee (${fee * 100}%)`} value={`−${feeAmt.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`} />
+              <Row label="Freelancer receives" value={`${netAmt.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`} bold />
+            </div>
+            <p style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 16px" }}>
+              {taskKind === "community"
+              ? <>You will be asked to confirm setting aside <strong>{numAmount || "..."} {currency}</strong>. It is paid out when you pick winners.</>
+              : fundingType === "self"
+              ? <>You will be asked to confirm setting aside <strong>{numAmount || "..."} {currency}</strong>. It is paid out when you approve the work.</>
+              : <>No {currency} leaves your wallet. The community fund pays if the vote passes.</>}
+            </p>
+            {submitError && (
+              <div role="alert" style={{ fontSize: 13, color: "#B8253E", background: "#FFFFFF", borderRadius: 12, padding: "10px 14px", marginBottom: 12 }}>
+                {submitError}
+              </div>
+            )}
+            <button disabled={!valid || submitting} onClick={handleSubmit} className="btn-motion"
+              style={{ width: "100%", background: valid ? "var(--coral)" : "rgba(23,23,23,0.12)", color: valid ? "var(--ink)" : "var(--text-dim)", fontWeight: 700, fontSize: 15, padding: "15px", borderRadius: 14, border: "none", cursor: valid ? "pointer" : "not-allowed", opacity: submitting ? 0.7 : 1 }}>
+              {submitting ? "Submitting…" : taskKind === "community" ? `Lock ${numAmount || "..."} ${currency} & Open to Community` : fundingType === "self" ? `Lock ${numAmount || "..."} ${currency} & Post Task` : "Send funding request"}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  background: "var(--surface)",
-  border: "1px solid var(--border)",
-  borderRadius: 10,
-  padding: "12px 14px",
-  fontSize: 14,
-  color: "var(--text)",
-  outline: "none",
-  boxSizing: "border-box",
-  transition: "border-color 0.15s",
-};
 
 function Field({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: React.ReactNode }) {
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-        <label style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>{label}</label>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 6, marginBottom: 8 }}>
+        <label style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>{label}</label>
         {required && <span style={{ color: "var(--danger)", fontSize: 12 }}>*</span>}
-        {hint && <span style={{ fontSize: 12, color: "color-mix(in srgb, var(--text-faint) 50%, transparent)" }}>· {hint}</span>}
+        {hint && <span style={{ fontSize: 12, color: "var(--text-dim)" }}>· {hint}</span>}
       </div>
       {children}
     </div>
   );
 }
 
-function Row({ label, value, valueColor, bold }: { label: string; value: string; valueColor?: string; bold?: boolean }) {
+function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-      <span style={{ color: "var(--text-dim)" }}>{label}</span>
-      <span style={{ color: valueColor ?? "var(--text)", fontWeight: bold ? 700 : 600 }}>{value}</span>
+    <div className="kv">
+      <span>{label}</span>
+      <span style={{ fontWeight: bold ? 700 : 600 }}>{value}</span>
     </div>
   );
 }
