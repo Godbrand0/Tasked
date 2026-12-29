@@ -11,15 +11,16 @@ import { formatContractError } from "@/lib/errors";
 import { assertGoogleAvailable } from "@/lib/identity";
 import { useLinkAccount, usePrivy } from "@privy-io/react-auth";
 import { oauthErrorMessage } from "@/lib/oauth-errors";
-import { IconBriefcase, IconZap, IconLock } from "@/components/icons";
+import { IconBriefcase, IconZap } from "@/components/icons";
+import { EnvelopeSimple, GoogleLogo, Wallet, ArrowRight, Megaphone, Hammer, HandCoins } from "@phosphor-icons/react";
 
 type Step = "wallet" | "identity" | "role" | "confirm";
 
 const ROLE_OPTIONS: { id: UserRole; icon: React.ComponentType<{ size?: number }>; title: string; subtitle: string; desc: string; color: string; bg: string }[] = [
-  { id: "creator",     icon: IconBriefcase, title: "Owner",       subtitle: "Fund the work",        color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)",
-    desc: "Post tasks, lock MUSD in escrow, set experience requirements, and choose from matched applicants. You can still apply to other people's tasks." },
-  { id: "contributor", icon: IconZap, title: "Contributor", subtitle: "Get paid to build",    color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)",
-    desc: "Browse experience-matched bounties, apply, complete work, and build your permanent track record. You can still post your own tasks." },
+  { id: "creator",     icon: IconBriefcase, title: "Client",       subtitle: "I need work done",        color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)",
+    desc: "Post jobs, set the pay and choose who does them. The money is set aside until you approve the work. You can still take on other people's jobs." },
+  { id: "contributor", icon: IconZap, title: "Freelancer", subtitle: "I want to earn",    color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)",
+    desc: "Find jobs that fit your experience, do the work and get paid. Every finished job builds your profile. You can still post jobs of your own." },
 ];
 
 function StepDot({ label, active, done }: { label: string; active: boolean; done: boolean }) {
@@ -277,11 +278,18 @@ function RegisterPageInner() {
         </div>
         <div>
           <h1 className="page-title">
-          {step === "wallet" ? "Sign in or sign up" : step === "identity" ? "Set up your profile" : step === "role" ? "Choose your starting role" : "Confirm & register"}
+          {step === "wallet" ? "Post work. Do work. Get paid." : step === "identity" ? "Set up your profile" : step === "role" ? "Choose your starting role" : "Confirm & register"}
         </h1>
         <p style={{ fontSize: 15, color: "var(--text-dim)", maxWidth: 460, margin: 0 }}>
-          {step === "wallet" ? "Use email, Google, or a wallet you already have. You get a Mezo address that identifies you on Taskify." : step === "identity" ? "This information verifies your identity and isn't shared publicly." : step === "role" ? "Pick how you'll mostly use Taskify. You can change it any time in Settings, and it never limits what you can do." : ""}
+          {step === "wallet" ? "Sign in to Taskify, where the pay is set aside before anyone starts." : step === "identity" ? "This information verifies your identity and isn't shared publicly." : step === "role" ? "Pick how you'll mostly use Taskify. You can change it any time in Settings, and it never limits what you can do." : ""}
         </p>
+        {step === "wallet" && (
+          <ul className="perks">
+            <li><i><Megaphone size={24} weight="duotone" /></i>Post a task and choose who does it</li>
+            <li><i><Hammer size={24} weight="duotone" /></i>Take on builds or community tasks</li>
+            <li><i><HandCoins size={24} weight="duotone" /></i>Get paid once your work is approved</li>
+          </ul>
+        )}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         {STEPS.map((s, i) => (
@@ -300,17 +308,21 @@ function RegisterPageInner() {
       {step === "wallet" && (
         <div style={{ width: "100%", maxWidth: 440, textAlign: "center" }}>
           <div className="panel" style={{ padding: 32, marginBottom: 20 }}>
-            <div style={{ display: "flex", justifyContent: "center", color: "var(--text-faint)", marginBottom: 20 }}><IconLock size={44} /></div>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--text)", margin: "0 0 12px" }}>Not signed in</h2>
-            <p style={{ fontSize: 14, color: "var(--text-dim)", lineHeight: 1.7, margin: "0 0 24px" }}>
-              Sign in with email or Google and we'll create a wallet for you, or connect one you already own. Your wallet address becomes your permanent identity on Taskify.
+            <h2 style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", margin: "0 0 8px" }}>Welcome</h2>
+            <p style={{ fontSize: 14, color: "var(--text-dim)", lineHeight: 1.7, margin: 0 }}>
+              New or returning, pick a way in.
             </p>
-            <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 15, padding: "14px", borderRadius: 12, border: "none", cursor: "pointer" }}>
-              Continue with email, Google or a wallet →
+            <div className="ways">
+              <button type="button" onClick={connect}><EnvelopeSimple size={30} weight="duotone" />Email</button>
+              <button type="button" onClick={connect}><GoogleLogo size={30} weight="duotone" />Google</button>
+              <button type="button" onClick={connect}><Wallet size={30} weight="duotone" />Wallet</button>
+            </div>
+            <button onClick={connect} className="solid">
+              Continue <ArrowRight size={18} weight="bold" />
             </button>
           </div>
           <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
-            Supports email, Google, MetaMask, Rabby, and WalletConnect wallets. If you connect a wallet, you'll link a Google account next; it's what we use to email you about your tasks. Email and Google sign-ins use that account automatically.
+            New to crypto? Use email or Google and we set everything up for you. If you connect your own wallet, you'll add a Google account next so we can email you about your tasks.
           </div>
         </div>
       )}
@@ -496,7 +508,7 @@ function RegisterPageInner() {
             <button onClick={() => setStep("role")} className="btn-motion" style={{ flex: 1, background: "transparent", border: "1px solid var(--border)", color: "var(--text-muted)", fontWeight: 600, fontSize: 15, padding: "13px", borderRadius: 12, cursor: "pointer" }}>← Back</button>
             <button onClick={handleRegister} disabled={submitting} className="btn-motion"
               style={{ flex: 2, background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 15, padding: "13px", borderRadius: 12, border: "none", cursor: submitting ? "not-allowed" : "pointer", opacity: submitting ? 0.7 : 1 }}>
-              {submitting ? "Registering…" : "Register on Mezo →"}
+              {submitting ? "Registering…" : "Create my account →"}
             </button>
           </div>
         </div>

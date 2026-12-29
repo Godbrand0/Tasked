@@ -56,8 +56,8 @@ export default function SupportPage() {
   if (!connected || !isRegistered) {
     return (
       <PageShell>
-        <Notice icon={<IconLandmark size={44} />} title="Support the grant pool">
-          <p className="page-lead">Sign up to deposit MUSD into the grant pool. Any registered wallet (Owner or Contributor) can support.</p>
+        <Notice icon={<IconLandmark size={44} />} title="Support the community fund">
+          <p className="page-lead">Sign up to add MUSD to the community fund. Anyone with an account can support.</p>
           <Link href="/register" className="solid btn-motion">Register</Link>
         </Notice>
       </PageShell>
@@ -68,15 +68,15 @@ export default function SupportPage() {
     <PageShell>
       <div className="page">
         <div className="block-primary dash-hero">
-          <h1>Support the grant pool</h1>
+          <h1>Support the community fund</h1>
           <div style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 4 }}>{user.username || username || (address && <Address value={address} />)}</div>
           <dl className="dash-stats">
             <div><dt>Total deposited</dt><dd>{formatMUSD(totalDepositedHuman)} MUSD</dd></div>
-            <div><dt>Patron tier</dt><dd>{currentTier.id !== 99 ? currentTier.label : "None yet"}</dd></div>
+            <div><dt>Supporter level</dt><dd>{currentTier.id !== 99 ? currentTier.label : "None yet"}</dd></div>
           </dl>
           <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "14px 0 0" }}>
             Supporting the pool doesn&apos;t grant voting rights on its own; see{" "}
-            <Link href="/vote" style={{ color: "var(--text)" }}>Vote</Link> for how grant voting works.
+            <Link href="/vote" style={{ color: "var(--text)" }}>Vote</Link> to see how funding votes work.
           </p>
         </div>
 
@@ -100,7 +100,7 @@ export default function SupportPage() {
           </section>
 
           <section className="panel">
-            <h2 className="panel-title">Patron tiers</h2>
+            <h2 className="panel-title">Supporter levels</h2>
             <div className="stack" style={{ gap: 8 }}>
               {PATRON_TIERS.filter(t => t.id !== 99).map(t => {
                 const active = t.id === currentTier.id;

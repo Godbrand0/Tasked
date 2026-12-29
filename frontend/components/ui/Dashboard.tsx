@@ -16,7 +16,7 @@ export function DashHero({ avatar, avatarAlt, eyebrow, title, badges, actions, s
     <div className="block-primary dash-hero">
       <div className="dash-id">
         <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
-          <Avatar src={avatar} alt={avatarAlt} size={56} fontSize={20} gradient="linear-gradient(135deg, #FF004D, #5546FF)" />
+          <Avatar src={avatar} alt={avatarAlt} size={56} fontSize={20} gradient="linear-gradient(135deg, #A23E0B, #5546FF)" />
           <div style={{ minWidth: 0 }}>
             {eyebrow && <div style={{ fontSize: 13, color: "var(--text-dim)" }}>{eyebrow}</div>}
             <h1>{title}</h1>

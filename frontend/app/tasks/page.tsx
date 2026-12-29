@@ -83,13 +83,13 @@ export default function TasksPage() {
           <div>
             <h1>Find work</h1>
             <p style={{ fontSize: 15, color: "var(--text-dim)", margin: "8px 0 0" }}>
-              {tasksLoading ? "Loading bounties…" : `${openCount} open ${openCount === 1 ? "bounty" : "bounties"}`}
+              {tasksLoading ? "Loading tasks…" : `${openCount} open ${openCount === 1 ? "task" : "tasks"}`}
             </p>
           </div>
           {canParticipate && <Button href="/create">Post a task</Button>}
         </div>
 
-        <input className="board-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search bounties or tags" aria-label="Search bounties or tags" />
+        <input className="board-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tasks or tags" aria-label="Search tasks or tags" />
 
         <div className="board-controls">
           <div>

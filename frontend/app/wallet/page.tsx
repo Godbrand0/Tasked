@@ -29,10 +29,10 @@ type Step = "form" | "review" | "sending" | "done";
 // the MEZO token on mainnet).
 const BTC_TOKEN = "0x7b7c000000000000000000000000000000000000";
 function blockedRecipients(): Record<string, string> {
-  const out: Record<string, string> = { [BTC_TOKEN]: "That's the BTC token contract, not a wallet — funds sent there are lost." };
-  if (MUSD_ADDRESS) out[MUSD_ADDRESS.toLowerCase()] = "That's the MUSD token contract, not a wallet — funds sent there are lost.";
-  if (MEZO_ADDRESS) out[MEZO_ADDRESS.toLowerCase()] = "That's the MEZO token contract, not a wallet — funds sent there are lost.";
-  if (TASKIFY_ADDRESS) out[TASKIFY_ADDRESS.toLowerCase()] = "That's the Taskify contract — funds sent there can't be recovered. To fund a task, create one instead.";
+  const out: Record<string, string> = { [BTC_TOKEN]: "That's the BTC token's own address, not a person's wallet — funds sent there are lost." };
+  if (MUSD_ADDRESS) out[MUSD_ADDRESS.toLowerCase()] = "That's the MUSD token's own address, not a person's wallet — funds sent there are lost.";
+  if (MEZO_ADDRESS) out[MEZO_ADDRESS.toLowerCase()] = "That's the MEZO token's own address, not a person's wallet — funds sent there are lost.";
+  if (TASKIFY_ADDRESS) out[TASKIFY_ADDRESS.toLowerCase()] = "That's Taskify's own address — funds sent there can't be recovered. To fund a task, create one instead.";
   return out;
 }
 
@@ -91,7 +91,7 @@ function WalletPageInner() {
                 {[
                   { sym: "MUSD", amt: formatTokenAmount(musdRawBalance) },
                   { sym: "MEZO", amt: formatTokenAmount(mezoRawBalance) },
-                  { sym: "BTC (gas)", amt: formatTokenAmount(nativeBalance, 8) },
+                  { sym: "BTC (for network fees)", amt: formatTokenAmount(nativeBalance, 8) },
                 ].map((b) => (
                   <div key={b.sym}>
                     <dt>{b.sym}</dt>
@@ -182,7 +182,7 @@ function SendTab({ address }: { address: string }) {
     setError("");
     try {
       const receipt = await send("transfer", [recipient.address, parsed.value], { address: tokenAddr, abi: ERC20_ABI });
-      if (receipt.status !== "success") throw new Error("The transfer was reverted on-chain.");
+      if (receipt.status !== "success") throw new Error("The transfer didn't go through.");
       setTxHash(receipt.transactionHash);
       setStep("done");
       void refetchTokenBalances();
@@ -257,7 +257,7 @@ function SendTab({ address }: { address: string }) {
           {isContract && (
             <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, color: "var(--text-muted)", background: "color-mix(in srgb, var(--gold) 10%, transparent)", border: "1px solid color-mix(in srgb, var(--gold) 30%, transparent)", borderRadius: 10, padding: 12, cursor: "pointer" }}>
               <input type="checkbox" checked={ackContract} onChange={(e) => setAckContract(e.target.checked)} style={{ marginTop: 3 }} />
-              <span><strong>This address is a smart contract</strong>, not a regular wallet. Some contracts can't return tokens sent to them. Only continue if you're sure it accepts them (e.g. an exchange deposit address or a Safe).</span>
+              <span><strong>This address belongs to a program</strong>, not a person's wallet. Some programs can't send money back. Only continue if you're sure it accepts them (e.g. an exchange deposit address or a Safe).</span>
             </label>
           )}
           <p style={{ fontSize: 12, color: "var(--text-dim)", margin: 0, lineHeight: 1.6 }}>Transfers are final. Taskify can't reverse or recover a transaction.</p>

@@ -54,41 +54,41 @@ export default function WavePage() {
         {/* Header */}
         <div style={{ marginBottom: 40 }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "color-mix(in srgb, var(--primary) 7%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 16%, transparent)", borderRadius: 20, padding: "4px 14px", fontSize: 12, fontWeight: 600, color: "var(--primary)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>
-            <IconWaves size={14} /> Wave Rewards
+            <IconWaves size={14} /> Monthly bonus
           </div>
-          <h1 style={{ fontSize: 32, fontWeight: 800, color: "var(--text)", margin: "0 0 10px", letterSpacing: "-0.02em" }}>Wave Rewards</h1>
+          <h1 style={{ fontSize: 32, fontWeight: 800, color: "var(--text)", margin: "0 0 10px", letterSpacing: "-0.02em" }}>Monthly bonus</h1>
           <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, margin: 0, maxWidth: 640 }}>
-            Every self-funded task you post pays into that wave&apos;s shared pool. When the epoch ends, the pool splits proportionally across everyone by tasks posted; grant-funded tasks don&apos;t count. Anyone can advance a finished wave; there&apos;s no admin switch.
+            Part of the fee from every task goes into a bonus pot. When the round ends, it is shared between the clients who posted tasks with their own money, based on how many they posted.
           </p>
         </div>
 
         {/* Current wave */}
-        <div style={{ background: "linear-gradient(135deg, var(--surface) 0%, var(--bg-alt) 100%)", border: "1px solid color-mix(in srgb, var(--primary) 16%, transparent)", borderRadius: 20, padding: 32, marginBottom: 40, position: "relative", overflow: "hidden" }}>
+        <div className="panel" style={{ background: "linear-gradient(135deg, var(--surface) 0%, var(--bg-alt) 100%)", border: "1px solid color-mix(in srgb, var(--primary) 16%, transparent)", borderRadius: 20, padding: 32, marginBottom: 40, position: "relative", overflow: "hidden" }}>
           <div style={{ position: "absolute", top: -80, right: -80, width: 280, height: 280, background: "radial-gradient(ellipse, color-mix(in srgb, var(--primary) 8%, transparent) 0%, transparent 70%)", pointerEvents: "none" }} />
           <div style={{ position: "relative" }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 6 }}>
-              Wave #{wave.waveId} · Current
+              Round {wave.waveId} · Current
             </div>
             {waveLoading ? (
-              <div style={{ fontSize: 14, color: "var(--text-dim)" }}>Loading wave…</div>
+              <div style={{ fontSize: 14, color: "var(--text-dim)" }}>Loading…</div>
             ) : (
               <>
                 <div className="figure" style={{ fontSize: 42, fontWeight: 800, color: "var(--primary)", marginBottom: 4 }}>
-                  {formatMUSD(poolAmountHuman)} <span style={{ fontSize: 18, fontWeight: 600, color: "var(--text-muted)" }}>MUSD pool</span>
+                  {formatMUSD(poolAmountHuman)} <span style={{ fontSize: 18, fontWeight: 600, color: "var(--text-muted)" }}>MUSD bonus pot</span>
                 </div>
                 <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 24 }}>
                   {wave.startTime > 0 ? `Started ${daysBetween(elapsed)} day${daysBetween(elapsed) !== 1 ? "s" : ""} ago` : "Not started yet"} · epoch length ~{epochDays} days
-                  {readyToAdvance && <span style={{ color: "var(--success)", fontWeight: 600 }}> · ready to advance</span>}
+                  {readyToAdvance && <span style={{ color: "var(--success)", fontWeight: 600 }}> · ready for the next round</span>}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 14 }}>
                   <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "16px 18px" }}>
                     <div className="figure" style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", marginBottom: 4 }}>{wave.totalTasks}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>Self-funded tasks this wave</div>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>Tasks posted this round</div>
                   </div>
                   <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "16px 18px" }}>
                     <div className="figure" style={{ fontSize: 20, fontWeight: 800, color: isCreator ? "var(--success)" : "var(--text-dim)", marginBottom: 4 }}>{isCreator ? myCurrentTasks : "N/A"}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>Your tasks this wave</div>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>Your tasks this round</div>
                   </div>
                   <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "16px 18px" }}>
                     <div className="figure" style={{ fontSize: 20, fontWeight: 800, color: isCreator ? "var(--primary)" : "var(--text-dim)", marginBottom: 4 }}>{isCreator ? `${formatMUSD(myShareHuman)} MUSD` : "N/A"}</div>
@@ -98,7 +98,7 @@ export default function WavePage() {
 
                 {!connected && (
                   <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", marginTop: 16 }}>
-                    <Link href="/register" style={{ color: "var(--primary)" }}>Register</Link> to earn a share of future waves by self-funding tasks.
+                    <Link href="/register" style={{ color: "var(--primary)" }}>Register</Link> to earn a share of future bonuses by paying for your own tasks.
                   </p>
                 )}
               </>
@@ -108,7 +108,7 @@ export default function WavePage() {
 
         {/* History */}
         <div>
-          <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 16px" }}>Past Waves</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "0 0 16px" }}>Past rounds</h2>
 
           {claimError && (
             <div style={{ fontSize: 13, color: "var(--danger)", background: "color-mix(in srgb, var(--danger) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger) 19%, transparent)", borderRadius: 10, padding: "10px 14px", marginBottom: 16 }}>
@@ -117,16 +117,16 @@ export default function WavePage() {
           )}
 
           {historyLoading ? (
-            <div style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "center", padding: "32px 0" }}>Loading wave history…</div>
+            <div style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "center", padding: "32px 0" }}>Loading past rounds…</div>
           ) : !history || history.length === 0 ? (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16 }}>
-              <EmptyState size="lg" icon={IconTrophy} title="No finished waves yet" description="This is the first wave; check back once it advances" />
+            <div className="panel" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16 }}>
+              <EmptyState size="lg" icon={IconTrophy} title="No finished rounds yet" description="This is the first round; check back when it ends" />
             </div>
           ) : (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, overflow: "hidden" }}>
+            <div className="panel" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, overflow: "hidden" }}>
               <div style={{ overflowX: "auto" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "80px 1fr 1fr 1fr 140px", gap: 0, padding: "12px 20px", borderBottom: "1px solid var(--border)", fontSize: 11, fontWeight: 700, color: "var(--text-dim)", letterSpacing: "0.06em", textTransform: "uppercase", minWidth: 600 }}>
-                  <span>Wave</span>
+                  <span>Round</span>
                   <span>Pool</span>
                   <span>Tasks</span>
                   <span>Your Tasks</span>

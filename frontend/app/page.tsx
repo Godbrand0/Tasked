@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useWallet, formatAddress } from "@/lib/wallet-context";
 import { useAllTasks, mapOnChainTask } from "@/lib/use-taskify";
 import { useHiddenTaskIds, visibleTasks } from "@/lib/use-moderation";
-import { formatMUSD, TIERS } from "@/lib/constants";
+import { formatMUSD } from "@/lib/constants";
 import Address from "@/components/ui/Address";
-import { GOVERNANCE, MEZO_EXPLORER_URL, SECURITY_REVIEWS } from "@/lib/constants";
+import { GOVERNANCE, SECURITY_REVIEWS } from "@/lib/constants";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Megaphone, Hammer, HandCoins, HandHeart, LockKey, UsersThree, ShieldCheck, CheckCircle, Coins, CurrencyBtc, GithubLogo, UserCircle, Scales, Plus, ArrowRight } from "@phosphor-icons/react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { IconArrow } from "@/components/icons";
 
@@ -16,10 +17,40 @@ import { IconArrow } from "@/components/icons";
 
 // ─── Shared primitives ────────────────────────────────────────────────────────
 
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{ display: "inline-block", background: "var(--pop)", color: "var(--ink)", border: "2px solid var(--border)", borderRadius: 6, padding: "4px 12px", fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 18, transform: "rotate(-1.5deg)" }}>
+      {children}
+    </div>
+  );
+}
+
+function Card({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+  return (
+    <div className="poster-card" style={{ background: "var(--surface)", padding: 28, ...style }}>
+      {children}
+    </div>
+  );
+}
+
 // Fades + slides a section into view the first time it crosses into the
 // viewport (one-shot — disconnects after triggering so it doesn't re-fire
 // on scroll-back-up). The hero animates on load instead via the .hero-in
 // CSS keyframe (no scroll trigger needed there since it's already on screen).
+function useSeen(ref: React.RefObject<Element | null>) {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setSeen(true); observer.disconnect(); }
+    }, { threshold: 0.3 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return seen;
+}
+
 function Reveal({ children, delay = 0, style, className }: { children: React.ReactNode; delay?: number; style?: React.CSSProperties; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -63,7 +94,7 @@ const ROLE_DASHBOARD: Record<string, string> = {
   contributor: "/contributor",
 };
 
-const LANDING_NAV_LINKS: [string, string][] = [["#how-it-works", "How it works"], ["#who", "Who it's for"], ["/leaderboard", "Leaderboard"]];
+const LANDING_NAV_LINKS: [string, string][] = [["/docs", "How it works"], ["#questions", "Questions"], ["/leaderboard", "Leaderboard"]];
 
 function LandingNavbar() {
   const router = useRouter();
@@ -87,7 +118,9 @@ function LandingNavbar() {
   return (
     <nav style={{ position: "sticky", top: 0, zIndex: 50, backdropFilter: "blur(16px)", background: "color-mix(in srgb, var(--bg) 85%, transparent)", borderBottom: "1px solid var(--border)" }}>
       <style>{`.taskify-nav-link:hover { color: var(--text) !important; } .landing-btn-outline:hover { border-color: color-mix(in srgb, var(--primary) 50%, transparent) !important; color: var(--text) !important; box-shadow: var(--shadow-md) !important; } .landing-btn-primary:hover { background: var(--primary-strong) !important; }`}</style>
-      <div className="nav-inner" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", alignItems: "center" }}>
+      {/* maxWidth is 1200 + 2×24px padding (not 1200) so the padded content area itself is exactly
+          1200px wide, lining up with the unpadded maxWidth:1200 containers every section below uses */}
+      <div className="nav-inner" style={{ maxWidth: "none", margin: "0 auto", boxSizing: "border-box", display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, justifySelf: "start" }}>
           <span className="wordmark">taskify</span>
         </div>
@@ -201,9 +234,30 @@ function LandingNavbar() {
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
-// Up to three live open bounties. Nothing here is made up: with none to show
-// (loading, RPC down, empty board) the stickers explain the flow instead.
 function HeroStickers() {
+  const { signIn } = useWallet();
+  const router = useRouter();
+  const cards = [
+    { title: "Post it", body: "Describe the job and set the pay", action: "Post a task", icon: <Megaphone size={34} weight="duotone" />, go: () => signIn("/create") },
+    { title: "Do it", body: "Apply for a job, or join an open task", action: "Find work", icon: <Hammer size={34} weight="duotone" />, go: () => router.push("/tasks") },
+    { title: "Get paid", body: "Your pay is released once the work is approved", action: "See how", icon: <HandCoins size={34} weight="duotone" />, go: () => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" }) },
+  ];
+  return (
+    <div className="sticker-stack">
+      {cards.map(c => (
+        <button key={c.title} type="button" onClick={c.go} className="sticker">
+          <i>{c.icon}</i>
+          <b>{c.title}</b>
+          <span>{c.body}</span>
+          <em>{c.action} <ArrowRight size={14} weight="bold" /></em>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Up to three open bounties from the contract; renders nothing when there are none.
+function LiveTasks() {
   const { address } = useWallet();
   const { data } = useAllTasks();
   const hidden = useHiddenTaskIds();
@@ -213,22 +267,15 @@ function HeroStickers() {
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, 3);
 
-  if (open.length === 0) {
-    return (
-      <div className="sticker-stack">
-        {[["Post it", "The reward locks in escrow"], ["Do it", "Apply, or just join in"], ["Get paid", "Approval releases the money"]].map(([title, body]) => (
-          <div key={title} className="sticker"><b>{title}</b><span>{body}</span></div>
-        ))}
-      </div>
-    );
-  }
+  if (open.length === 0) return null;
   return (
-    <div className="sticker-stack">
+    <div className="live">
       {open.map(t => (
-        <Link key={t.id} href={`/tasks/${t.id}`} className="sticker">
+        <Link key={t.id} href={`/tasks/${t.id}`} className="poster-card live-task">
+          <em>Live now</em>
           <b>{formatMUSD(t.amount)} {t.token}</b>
           <span>{t.title}</span>
-          <small>{t.kind === "community" ? "Community" : "Development"} · locked in escrow</small>
+          <IconArrow />
         </Link>
       ))}
     </div>
@@ -238,311 +285,414 @@ function HeroStickers() {
 function Hero() {
   const { signIn } = useWallet();
   return (
-    <section className="hero-screen">
+    <section className="hero-section" style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 36, padding: "32px var(--gutter)", overflow: "hidden" }}>
       <div className="poster-hero">
         <div>
           <h1 className="hero-in">
-            Do the thing. <span className="hl">Get the money.</span>
+            Post the work. <span className="hl">Or get paid for it.</span>
           </h1>
-          <p className="hero-in" style={{ fontSize: "clamp(18px, 1.6vw, 26px)", color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 32px", maxWidth: "34ch", animationDelay: "80ms" }}>
-            Bounties on Mezo, with the money held in escrow by a contract.
+          <p className="hero-in" style={{ fontSize: 19, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 32px", maxWidth: 500, animationDelay: "80ms" }}>
+            Taskify connects people who need work done with people who can do it. The pay is set aside first and released when the work is approved.
           </p>
           <div className="hero-in" style={{ display: "flex", gap: 16, flexWrap: "wrap", animationDelay: "140ms" }}>
-            <Link href="/tasks" className="poster-btn btn-motion" style={{ background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 16, padding: "14px 28px", textDecoration: "none", display: "flex", alignItems: "center", gap: 8 }}>
+            <button onClick={() => signIn("/create")} className="poster-btn btn-motion" style={{ background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 16, padding: "14px 28px", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+              Post a task <IconArrow />
+            </button>
+            <Link href="/tasks" className="poster-btn btn-motion" style={{ background: "var(--surface)", color: "var(--text)", fontWeight: 700, fontSize: 16, padding: "14px 28px", textDecoration: "none", display: "flex", alignItems: "center", gap: 8 }}>
               Find work <IconArrow />
             </Link>
-            <button onClick={() => signIn("/create")} className="poster-btn btn-motion" style={{ background: "var(--surface)", color: "var(--text)", fontWeight: 700, fontSize: 16, padding: "14px 28px", cursor: "pointer" }}>
-              Post a task
-            </button>
           </div>
           <p className="hero-in" style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 28, animationDelay: "200ms" }}>
-            3–5% platform fee · MUSD or MEZO · 30-day wave rewards
+            Sign in with email or Google · 3–5% fee · no crypto know-how needed
           </p>
         </div>
         <div className="hero-in" style={{ animationDelay: "150ms" }}>
           <HeroStickers />
         </div>
       </div>
-      <Ticker />
+      <LiveTasks />
     </section>
   );
 }
 
-// ─── Ticker ───────────────────────────────────────────────────────────────────
+// ─── Trust bar ────────────────────────────────────────────────────────────────
 
-const TICKER = ["Bitcoin-secured", "GitHub or X verified", "Escrow held by a contract", "Paid in MUSD or MEZO", "Sign in with email, Google or a wallet"];
-
-function Ticker() {
+function TrustBar() {
+  const items = [
+    { icon: <CurrencyBtc size={20} weight="duotone" />, label: "Secured by Bitcoin" },
+    { icon: <GithubLogo size={20} weight="duotone" />, label: "Verified profiles" },
+    { icon: <LockKey size={20} weight="duotone" />, label: "Pay set aside upfront" },
+    { icon: <Coins size={20} weight="duotone" />, label: "Paid in digital dollars" },
+    { icon: <UserCircle size={20} weight="duotone" />, label: "Sign in with email, Google or a wallet" },
+  ];
   return (
-    <div className="ticker">
-      {/* Two copies so the loop has no seam; the second is hidden from screen readers. */}
-      <div>
-        {[0, 1].map(copy => (
-          <ul key={copy} aria-hidden={copy === 1}>
-            {TICKER.map(item => <li key={item}>{item}</li>)}
-          </ul>
+    <div className="ticker" style={{ borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "18px 0" }}>
+      <div className="ticker-track">
+        {[...items, ...items, ...items, ...items].map((item, i) => (
+          <div key={i} aria-hidden={i >= items.length}>
+            <span>{item.icon}</span>
+            {item.label}
+          </div>
         ))}
       </div>
     </div>
   );
 }
 
-// ─── How it works ────────────────────────────────────────────────────────────
-
-// Each step says where the reward is at that moment.
-const STEPS = [
-  { title: "You post a task", body: "Set the reward in MUSD or MEZO. It locks in escrow as the task goes live.", money: "Money moves into escrow" },
-  { title: "Someone takes it on", body: "Development tasks go to one person whose tier fits. Community tasks are open to anyone with a proof link.", money: "Money stays in escrow" },
-  { title: "You approve the work", body: "The contract pays the contributor, or splits the reward between your chosen winners.", money: "Money lands in their wallet" },
-];
+// ─── How it works ─────────────────────────────────────────────────────────────
 
 function HowItWorks() {
-  return (
-    <section id="how-it-works" className="band band-alt">
-      <Reveal>
-        <h2 className="shout">Where the money is, the whole way</h2>
-        <ol className="flow">
-          {STEPS.map(step => (
-            <li key={step.title}>
-              <span className="flow-money">{step.money}</span>
-              <h3>{step.title}</h3>
-              <p>{step.body}</p>
-            </li>
-          ))}
-        </ol>
-      </Reveal>
-    </section>
-  );
-}
+  const [open, setOpen] = useState<number | null>(null);
+  const steps = [
+    { title: "Set the pay", short: "The money is set aside the moment a task goes live.", more: "Post a job for one freelancer with the experience you need, or a community task anyone can join.", fill: "#FFD2A8", icon: <LockKey size={40} weight="duotone" /> },
+    { title: "Apply, or join in", short: "Jobs go to one freelancer. Community tasks are open to all.", more: "Your experience level is checked when you apply for a job. Community tasks only need a link to what you made.", fill: "#FFE4C7", icon: <UsersThree size={40} weight="duotone" /> },
+    { title: "Approve and pay", short: "Approving the work pays the freelancer automatically.", more: "Approve one freelancer's work, or pick several winners on a community task and share the pay between them.", fill: "#FFF0BD", icon: <HandCoins size={40} weight="duotone" /> },
+  ];
 
-// ─── Experience matching ─────────────────────────────────────────────────────
-
-function ExperienceSection() {
-  const fills = ["var(--cream)", "var(--pop)", "var(--mint)", "var(--lilac)", "var(--coral)"];
   return (
-    <section className="band">
-      <Reveal className="split-head">
-        <h2 className="shout">Fastest finger doesn&apos;t win here.</h2>
-        <p>
-          Owners set a lowest and highest tier. Contributors say where they stand when they register. The contract checks
-          the two the moment someone applies, so a filter in the app is not the only thing in the way.
+    <section id="how-it-works" style={{ padding: "96px var(--gutter)", background: "var(--bg-alt)" }}>
+      <Reveal style={{ textAlign: "center", marginBottom: 56 }}>
+        <SectionLabel>How it works</SectionLabel>
+        <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
+          Three steps to get it done.
+        </h2>
+        <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12 }}>
+          Each step happens automatically. The Taskify team never holds your money.
         </p>
       </Reveal>
 
-      <Reveal delay={120}>
-        <ol className="stairs">
-          {TIERS.map((tier, i) => (
-            <li key={tier.id} style={{ "--step": i, background: fills[i] } as React.CSSProperties}>
-              <b>{tier.label}</b>
-              <span>{tier.years}</span>
-              <i>{tier.id}</i>
-            </li>
-          ))}
-        </ol>
-      </Reveal>
-      <p className="footnote">Development tasks only. Memes, bug write-ups and social bounties are open to anyone.</p>
+      <div className="howsteps">
+        {steps.map((step, i) => (
+          <Reveal key={step.title} delay={i * 100}>
+            <button type="button" className="poster-card step" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+              <i style={{ background: step.fill }}>{step.icon}</i>
+              <h3>{step.title}</h3>
+              <p>{step.short}</p>
+              <span className="more"><span>{step.more}</span></span>
+              <em><Plus size={15} weight="bold" /> {open === i ? "Less" : "More"}</em>
+            </button>
+          </Reveal>
+        ))}
+      </div>
     </section>
   );
 }
 
-// ─── Who it's for ────────────────────────────────────────────────────────────
+// ─── Experience Matching ──────────────────────────────────────────────────────
+
+const STAIR_FILLS = ["#FBF1EA", "#F6E4D8", "#FFD9BF", "#F2BC98", "#E0875A"];
+
+function Stairs({ tiers }: { tiers: { id: number; label: string; years: string }[] }) {
+  const ref = useRef<HTMLOListElement>(null);
+  const seen = useSeen(ref);
+  const [pick, setPick] = useState(0);
+  return (
+    <>
+    <ol ref={ref} className={seen ? "stairs in" : "stairs"}>
+      {tiers.map((tier, i) => (
+        <li key={tier.id} role="button" tabIndex={0} aria-pressed={pick === i} onClick={() => setPick(i)} onKeyDown={e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setPick(i))} style={{ "--step": i, background: STAIR_FILLS[i] } as React.CSSProperties}>
+          <b>{tier.label}</b>
+          <span>{tier.years}</span>
+          <i>{tier.id}</i>
+        </li>
+      ))}
+    </ol>
+    <p className="pick-note" aria-live="polite"><b>{tiers[pick].label}:</b> can apply for jobs that ask for this level.</p>
+    </>
+  );
+}
+
+function ExperienceSection() {
+  const tiers = [
+    { id: 0, label: "Newcomer", years: "0 – 1 year",  color: "var(--text-dim)", bg: "var(--neutral-tint)" },
+    { id: 1, label: "Junior",   years: "1 – 2 years", color: "var(--blue)", bg: "color-mix(in srgb, var(--blue-strong) 9%, transparent)" },
+    { id: 2, label: "Mid-level",years: "2 – 3 years", color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)" },
+    { id: 3, label: "Senior",   years: "3 – 5 years", color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)" },
+    { id: 4, label: "Expert",   years: "5+ years",    color: "var(--gold)", bg: "color-mix(in srgb, var(--gold) 9%, transparent)" },
+  ];
+
+  return (
+    <section style={{ padding: "96px var(--gutter)" }}>
+      {/* 3fr/2fr instead of an even split — the left column's "On-chain:" bullet needs the extra
+          width to stay on one line; the tier-ladder card on the right doesn't need the room. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2" style={{ maxWidth: "none", margin: "0 auto", gap: 64, alignItems: "center" }}>
+        {/* Left */}
+        <Reveal>
+          <SectionLabel>Experience levels</SectionLabel>
+          <h2 style={{ fontSize: "clamp(26px, 3.5vw, 40px)", fontWeight: 800, letterSpacing: "-0.03em", margin: "0 0 20px", color: "var(--text)" }}>
+            From{" "}
+            <span className="hl">
+              "first to apply"
+            </span>{" "}
+            to "best fit applies"
+          </h2>
+          <p style={{ fontSize: 15, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.8, margin: "0 0 28px" }}>
+            Clients choose the lowest and highest experience level for a job. Freelancers pick their level when they sign up, and it is checked when they apply.
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {[
+              { label: "Clients", text: "Hear from people who fit the job." },
+              { label: "Freelancers", text: "See work that suits you." },
+              { label: "Fair for everyone", text: "The level check happens automatically and can't be skipped." },
+            ].map(({ label, text }) => (
+              <div key={label} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                <div style={{ width: 20, height: 20, borderRadius: "50%", background: "color-mix(in srgb, var(--primary) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--primary) 19%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1, color: "var(--primary)" }}>
+                  <CheckCircle size={18} weight="duotone" />
+                </div>
+                <div>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{label}: </span>
+                  <span style={{ fontSize: 14, color: "var(--text-dim)" }}>{text}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Reveal>
+
+        {/* Right side: tier stairs */}
+        <div>
+          <Stairs tiers={tiers} />
+          <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "center", marginTop: 14, lineHeight: 1.6 }}>
+            Levels apply to jobs only. Community tasks are open to anyone.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── User Roles ───────────────────────────────────────────────────────────────
 
 function RolesSection() {
   const { signIn } = useWallet();
   const router = useRouter();
   const roles = [
     {
-      word: "Post it.",
-      who: "You have work and a budget",
-      body: "Fund it yourself, or ask the community grant pool to. Choose an experience range, or open it to everyone and pick several winners. Self-funded posters also earn a share of the wave pool.",
-      cta: "Post a task",
+      icon: <Megaphone size={28} weight="duotone" />,
+      color: "var(--primary)",
+      bg: "color-mix(in srgb, var(--primary) 9%, transparent)",
+      title: "Client",
+      subtitle: "You need something done",
+      desc: "Describe the job, set the pay and choose who does it. The money is set aside when you post, and paid out when you approve the work.",
+      features: [
+        "Hire one freelancer for a job, or open it to everyone",
+        "Choose the experience level you need",
+        "Reward several winners at once on community tasks",
+        "Pay only after you approve the work",
+        "Earn a monthly bonus when you pay for your own tasks",
+      ],
+      cta: "Post a Task",
       href: "/create",
-      fill: "var(--coral)",
     },
     {
-      word: "Do it.",
-      who: "You want to get paid",
-      body: "Verify with GitHub and go after development bounties that match your level, or link X and join community ones. Every finished task stays on your public profile.",
-      cta: "Find work",
+      icon: <Hammer size={28} weight="duotone" />,
+      color: "var(--secondary)",
+      bg: "color-mix(in srgb, var(--secondary) 9%, transparent)",
+      title: "Freelancer",
+      subtitle: "You want to earn",
+      desc: "Apply for jobs that match your experience, or join open community tasks like memes and write-ups. No coding needed for those.",
+      features: [
+        "See jobs that fit your experience level",
+        "Join community tasks by sharing a link to your work",
+        "Keep a record of every job you finish",
+        "Show your earnings and history on a public profile",
+      ],
+      cta: "Find Work",
       href: "/tasks",
-      fill: "var(--mint)",
     },
     {
-      word: "Back it.",
-      who: "You want a say in what gets built",
-      body: "Deposit MUSD to fill the grant pool and climb from Bronze to Diamond. Deposits are permanent. Voting is separate: it comes from your veBTC on Mezo Earn and is in an invite-only pilot.",
-      cta: "Support and vote",
+      icon: <HandHeart size={28} weight="duotone" />,
+      color: "var(--success)",
+      bg: "color-mix(in srgb, var(--success) 9%, transparent)",
+      title: "Supporter",
+      subtitle: "You want to back good ideas",
+      desc: "Add money to the community fund, which pays for tasks that benefit everyone. A small invited group currently votes on which ones.",
+      features: [
+        "Anyone with an account can add to the fund",
+        "Money added to the fund stays in the fund",
+        "Levels from Bronze to Diamond show your support",
+        "Voting is invite-only for now",
+      ],
+      cta: "Support & Vote",
       href: "/vote",
-      fill: "var(--lilac)",
     },
   ];
 
   return (
-    <section id="who">
-      {roles.map(r => (
-        <div key={r.word} className="strip" style={{ background: r.fill }}>
-          <Reveal className="strip-row">
-            <h2 className="shout">{r.word}</h2>
-            <div>
-              <h3>{r.who}</h3>
-              <p>{r.body}</p>
-            </div>
-            <button type="button" className="poster-btn btn-motion" onClick={() => (r.href === "/tasks" ? router.push(r.href) : signIn(r.href))}>
-              {r.cta} <IconArrow />
-            </button>
-          </Reveal>
+    <section style={{ padding: "96px var(--gutter)", background: "var(--bg-alt)" }}>
+      <div style={{ maxWidth: "none", margin: "0 auto" }}>
+        <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
+          <SectionLabel>Who is Taskify for?</SectionLabel>
+          <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
+            Hire, earn, or support. Do any or all.
+          </h2>
+          <p style={{ fontSize: 16, color: "var(--text-dim)", textAlign: "center", marginTop: 12 }}>
+            Pick the one that sounds like you. You can change it any time, and it never limits what you can do.
+          </p>
+        </Reveal>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 24 }}>
+          {roles.map(({ icon, color, bg, title, subtitle, desc, features, cta, href }, i) => (
+            <Reveal key={title} delay={i * 100} className="poster-card" style={{ background: "var(--surface)", padding: 28, display: "flex", flexDirection: "column" }}>
+              <div style={{ width: 56, height: 56, borderRadius: 12, background: bg, border: `1px solid ${color}30`, display: "flex", alignItems: "center", justifyContent: "center", color, marginBottom: 20 }}>
+                {icon}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 700, color, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 6 }}>{subtitle}</div>
+              <h3 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: "0 0 10px" }}>{title}</h3>
+              <p style={{ fontSize: 14, color: "var(--text-dim)", textAlign: "justify", lineHeight: 1.7, margin: "0 0 24px" }}>{desc}</p>
+              <details className="role-more">
+                <summary>What you can do <Plus size={15} weight="bold" /></summary>
+              <ul style={{ listStyle: "none", margin: "0 0 24px", padding: 0, display: "flex", flexDirection: "column", gap: 10, flexGrow: 1 }}>
+                {features.map((f) => (
+                  <li key={f} style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 13, color: "var(--text-muted)" }}>
+                    <span style={{ color, flexShrink: 0, marginTop: 1 }}><CheckCircle size={18} weight="duotone" /></span>
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              </details>
+              <button onClick={() => (href === "/tasks" ? router.push(href) : signIn(href))} className="btn-motion" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px", borderRadius: 10, background: bg, border: `1px solid ${color}30`, color, fontSize: 14, fontWeight: 700, cursor: "pointer", width: "100%" }}>
+                {cta} <IconArrow />
+              </button>
+            </Reveal>
+          ))}
         </div>
-      ))}
+      </div>
     </section>
   );
 }
 
-// ─── Receipts: task states and security reviews ──────────────────────────────
+// ─── Protocol Mechanics ───────────────────────────────────────────────────────
 
-const STATES = [
-  ["Grant pending", "waiting on a vote, grant tasks only"],
-  ["Open", "money locked, taking applicants"],
-  ["Assigned", "one person picked"],
-  ["In progress", "work underway"],
-  ["Submitted", "waiting on the owner"],
-  ["Funds released", "paid"],
+const FLOW_HELP = [
+  "A task asking for community money waits for a vote.",
+  "The task is live and the pay is set aside.",
+  "The client has chosen a freelancer.",
+  "The freelancer is doing the work.",
+  "The work is in, waiting for the client to approve.",
+  "The client approved, and the freelancer was paid.",
 ];
+const FLOW = ["Voting", "Open", "Assigned", "In progress", "Submitted", "Paid"];
 
 function ProtocolSection() {
+  const [now, setNow] = useState(0);
+
+  const [held, setHeld] = useState(false);
+
+  useEffect(() => {
+    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setNow(n => (n + 1) % FLOW.length), 1300);
+    return () => clearInterval(timer);
+  }, [held]);
+
   return (
-    <section className="band">
-      <Reveal className="split-head">
-        <h2 className="shout">Don&apos;t trust us. Check.</h2>
-        <p>
-          Every task moves through the same states, and the contract decides when. Community tasks jump from open
-          straight to paid once the owner picks winners.
-        </p>
+    <section style={{ padding: "96px var(--gutter)" }}>
+      <Reveal style={{ textAlign: "center", marginBottom: 64 }}>
+        <SectionLabel>Follow along</SectionLabel>
+        <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
+          See where every task stands
+        </h2>
       </Reveal>
 
       <Reveal>
-        <ol className="track">
-          {STATES.map(([name, note]) => (
-            <li key={name}>
-              <b>{name}</b>
-              <span>{note}</span>
+        <ol className="flowline">
+          {FLOW.map((label, i) => (
+            <li key={label} className={i === now ? "done now" : i < now ? "done" : undefined}>
+              <button type="button" onClick={() => { setHeld(true); setNow(i); }}>
+                <i>{i + 1}</i>
+                {label}
+              </button>
             </li>
           ))}
         </ol>
+        <p className="pick-note" aria-live="polite">{FLOW_HELP[now]}</p>
+        <p className="flow-note">
+          Voting is only for tasks paid by the community fund. Community tasks go straight from Open to Paid when the client picks winners.
+        </p>
       </Reveal>
 
-      <Reveal className="ledger">
-        {SECURITY_REVIEWS.rounds.map(r => (
-          <div key={r.name}>
-            <b>{r.name}</b>
-            <span>{r.date}</span>
-            <span>{r.result}</span>
-          </div>
-        ))}
+      <Reveal delay={150}>
+        <div className="checks">
+          {SECURITY_REVIEWS.rounds.map(r => (
+            <a key={r.name} href="/docs#security-reviews" className="poster-card">
+              <b>{r.name}</b>
+              <span>{r.date}: {r.result}</span>
+            </a>
+          ))}
+        </div>
+        <p className="flow-note">
+          No independent security audit yet. Changes to the system need {GOVERNANCE.threshold} of {GOVERNANCE.signers.length} keyholders to agree.{" "}
+          <a href="/docs#security-reviews" style={{ color: "var(--primary)" }}>Read the findings</a> ·{" "}
+          <a href="/docs#governance" style={{ color: "var(--primary)" }}>Who can change the system</a>
+        </p>
       </Reveal>
-      <p className="footnote">
-        Every finding across all three is resolved. None was a professional third-party audit, though. That is still
-        planned, and until it happens this is necessary but not sufficient.{" "}
-        <a href="/docs#security-reviews">Read the findings</a>
-      </p>
     </section>
   );
 }
 
-// ─── Tokens ──────────────────────────────────────────────────────────────────
+const QUESTIONS = [
+  ["What is a client?", "The person who needs something done. A client describes the job, sets the pay and approves the finished work."],
+  ["What is a freelancer?", "The person who does the job and gets paid for it. One account can be both a client and a freelancer."],
+  ["How do I know I will get paid?", "The client's money is set aside before the job starts. It is released when the client approves your work."],
+  ["Do I need to know about crypto?", "No. Sign in with your email or Google and an account is created for you. Payments are made in digital money, and each action has a very small network fee."],
+  ["What are MUSD and MEZO?", "The two currencies on Taskify. MUSD is a digital dollar. MEZO is the token of Mezo, the network Taskify runs on, and its price can change."],
+  ["What does it cost?", "Taskify keeps 3% of tasks you pay for yourself, and 5% of tasks paid from the community fund."],
+];
 
 function TokensSection() {
   return (
-    <section id="tokens" className="halves">
-      <Reveal className="half" style={{ background: "var(--pop)" }}>
-        <h2 className="shout">MUSD pays.</h2>
-        <p>
-          Mezo&apos;s Bitcoin-backed stablecoin. It locks in escrow when a task is created and goes straight to the
-          contributor on approval, so 50 posted is 50 you know the worth of. Wave rewards pay out in it too, and tasks
-          can also be posted and paid in MEZO.
-        </p>
+    <section id="questions" style={{ padding: "96px var(--gutter)", background: "var(--bg-alt)" }}>
+      <Reveal style={{ textAlign: "center", marginBottom: 48 }}>
+        <SectionLabel>New here?</SectionLabel>
+        <h2 style={{ fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 800, letterSpacing: "-0.03em", margin: 0, color: "var(--text)" }}>
+          Questions people ask
+        </h2>
       </Reveal>
-      <Reveal className="half" style={{ background: "var(--ink)", color: "var(--cream)" }} delay={120}>
-        <h2 className="shout">veBTC votes.</h2>
-        <p>
-          Lock BTC on Mezo Earn and Taskify reads your weight from Mezo&apos;s own contracts each time you vote. Pair it
-          with veMEZO through Mezo&apos;s Matching Market for up to 5×. Weight is snapshotted when a proposal opens, and
-          your position never leaves Mezo Earn.
-        </p>
-      </Reveal>
-    </section>
-  );
-}
-
-// ─── Governance ──────────────────────────────────────────────────────────────
-
-function GovernanceSection() {
-  return (
-    <section id="governance" className="band">
-      <Reveal className="split-head">
-        <h2 className="shout">No one person holds the keys.</h2>
-        <p>
-          The contract is owned by a {GOVERNANCE.threshold}-of-{GOVERNANCE.signers.length} Safe multisig on{" "}
-          <a href={GOVERNANCE.safeAppUrl} target="_blank" rel="noreferrer">safe.mezo.org</a>, including an independent
-          signer from the Mezo g6 community. Two signatures are required before anything administrative can happen.
-        </p>
-      </Reveal>
-
-      <Reveal className="ledger">
-        <div>
-          <b>The Safe</b>
-          <span>{GOVERNANCE.threshold} of {GOVERNANCE.signers.length}</span>
-          <a href={`${MEZO_EXPLORER_URL}/address/${GOVERNANCE.safeAddress}`} target="_blank" rel="noreferrer">{GOVERNANCE.safeAddress}</a>
-        </div>
-        {GOVERNANCE.signers.map((signer, i) => (
-          <div key={signer.address}>
-            <b>Signer {i + 1}</b>
-            <span>{signer.role}</span>
-            <a href={`${MEZO_EXPLORER_URL}/address/${signer.address}`} target="_blank" rel="noreferrer">{signer.address}</a>
-          </div>
+      <div className="answers">
+        {QUESTIONS.map(([q, a]) => (
+          <details key={q} className="poster-card">
+            <summary>{q}<Plus size={18} weight="bold" /></summary>
+            <p>{a}</p>
+          </details>
         ))}
-      </Reveal>
-
-      <Reveal className="cans">
-        <div>
-          <h3>Two signers can</h3>
-          <ul>
-            {["Upgrade the contract", "Change the fee treasury address", "Set the veBTC / veMEZO weight sources", "Approve wallets for the voting pilot"].map(f => <li key={f}>{f}</li>)}
-          </ul>
-        </div>
-        <div>
-          <h3>Nobody can</h3>
-          <ul>
-            {["Withdraw or move funds locked in escrow", "Spend the grant pool outside an approved grant", "Cast or alter a grant vote", "Redirect the MUSD or MEZO token addresses"].map(f => <li key={f}>{f}</li>)}
-          </ul>
-        </div>
-      </Reveal>
-
-      <p className="footnote">
-        Being straight with you: two of the three signers are Taskify team members, and there is no timelock on upgrades
-        yet, so an approved upgrade takes effect immediately. Read the full breakdown, including what an upgrade could
-        change, in the <a href="/docs#governance">governance docs</a> and <a href="/terms">Terms</a>.
-      </p>
+      </div>
+      <p className="flow-note"><a href="/faq" style={{ color: "var(--primary)" }}>Read all the answers</a></p>
     </section>
   );
 }
 
-// ─── CTA ─────────────────────────────────────────────────────────────────────
+// ─── CTA ──────────────────────────────────────────────────────────────────────
 
 function CTASection() {
   const { signIn } = useWallet();
   return (
-    <section className="band closer">
-      <Reveal>
-        <h2 className="shout">Somebody&apos;s getting paid.<br />Might as well be you.</h2>
-        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 32 }}>
-          <Link href="/tasks" className="poster-btn btn-motion" style={{ background: "var(--ink)", color: "var(--cream)" }}>Find work <IconArrow /></Link>
-          <button type="button" onClick={() => signIn("/create")} className="poster-btn btn-motion">Post a task</button>
-          <button type="button" onClick={() => signIn("/vote")} className="poster-btn btn-motion">Become a patron</button>
+    <section style={{ padding: "96px var(--gutter)" }}>
+      <Reveal style={{ maxWidth: "none", margin: "0 auto", background: "linear-gradient(135deg, var(--surface) 0%, var(--bg-alt) 100%)", border: "1px solid color-mix(in srgb, var(--primary) 16%, transparent)", borderRadius: 24, padding: "64px 48px", textAlign: "center", position: "relative", overflow: "hidden" }}>
+        <div style={{ position: "absolute", top: -100, left: "50%", transform: "translateX(-50%)", width: 600, height: 400, background: "radial-gradient(ellipse, color-mix(in srgb, var(--primary) 10%, transparent) 0%, transparent 70%)", pointerEvents: "none" }} />
+        <div style={{ position: "relative" }}>
+          <SectionLabel>Get started</SectionLabel>
+          <h2 style={{ fontSize: "clamp(30px, 5vw, 52px)", fontWeight: 800, letterSpacing: "-0.03em", margin: "0 0 20px", color: "var(--text)" }}>
+            Got something to get done?
+          </h2>
+          <p style={{ fontSize: 17, color: "var(--text-dim)", textAlign: "justify", margin: "0 auto 40px", maxWidth: 480, lineHeight: 1.7 }}>
+            Post a task, find work, or support good ideas.
+          </p>
+          <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
+            <button onClick={() => signIn("/create")} className="btn-motion" style={{ background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+              Post a Task <IconArrow />
+            </button>
+            <a href="/tasks" className="btn-motion" style={{ background: "color-mix(in srgb, var(--secondary) 9%, transparent)", color: "var(--secondary-light)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, textDecoration: "none", border: "1px solid color-mix(in srgb, var(--secondary) 19%, transparent)", display: "flex", alignItems: "center", gap: 8 }}>
+              Find Work
+            </a>
+            <button onClick={() => signIn("/vote")} className="btn-motion" style={{ background: "color-mix(in srgb, var(--success) 9%, transparent)", color: "var(--success)", fontWeight: 700, fontSize: 15, padding: "14px 28px", borderRadius: 10, border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+              Become a supporter
+            </button>
+          </div>
         </div>
       </Reveal>
     </section>
   );
 }
+
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -550,13 +700,15 @@ export default function Home() {
   return (
     <div className="poster font-(family-name:--font-geist-sans)">
       <LandingNavbar />
-      <Hero />
+      <div className="fold">
+        <Hero />
+        <TrustBar />
+      </div>
       <HowItWorks />
       <ExperienceSection />
       <RolesSection />
       <ProtocolSection />
       <TokensSection />
-      <GovernanceSection />
       <CTASection />
     </div>
   );

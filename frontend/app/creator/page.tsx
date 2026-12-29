@@ -113,13 +113,13 @@ export default function CreatorPage() {
           avatarAlt={displayUsername}
           eyebrow="Your posted tasks"
           title={username || (displayAddress && <Address value={displayAddress} />)}
-          badges={<><HeroBadge>Owner</HeroBadge>{githubVerified && <HeroBadge>GitHub Verified</HeroBadge>}</>}
-          actions={[{ href: "/create", label: "Post a task" }, { href: "/create?type=grant", label: "Apply for a grant" }]}
+          badges={<><HeroBadge>Client</HeroBadge>{githubVerified && <HeroBadge>GitHub Verified</HeroBadge>}</>}
+          actions={[{ href: "/create", label: "Post a task" }, { href: "/create?type=grant", label: "Request funding" }]}
           stats={[
             { label: "Tasks posted", value: myTasks.length },
             { label: "Active", value: activeTasks.length },
             { label: "Completed", value: completedTasks.length },
-            { label: "Total escrowed", value: formatEarnedBreakdown(escrowedTasks) },
+            { label: "Total set aside", value: formatEarnedBreakdown(escrowedTasks) },
           ]}
         />
 
@@ -145,10 +145,10 @@ export default function CreatorPage() {
             )}
 
             {grantPendingTasks.length > 0 && (
-              <Panel title="Grant applications" aside={count(grantPendingTasks.length)}>
+              <Panel title="Funding requests" aside={count(grantPendingTasks.length)}>
                 <div className="stack" style={{ gap: 8 }}>
                   {grantPendingTasks.map((task) => (
-                    <TaskRow key={task.id} task={task} sub={`${formatMUSD(task.amount)} MUSD requested · Task #${task.id} · awaiting patron vote`} />
+                    <TaskRow key={task.id} task={task} sub={`${formatMUSD(task.amount)} MUSD requested · Task #${task.id} · waiting for a vote`} />
                   ))}
                 </div>
               </Panel>
@@ -195,19 +195,19 @@ export default function CreatorPage() {
           </div>
 
           <div className="stack">
-            <Panel title={`Wave #${wave.waveId} reward`} className="panel-action">
+            <Panel title={`Round ${wave.waveId} bonus`} className="panel-action">
               <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em", color: "var(--text)" }}>{formatMUSD(waveShare)} MUSD</div>
               <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 16 }}>Estimated share from {formatMUSD(poolAmountHuman)} MUSD pool</div>
               <div className="stack" style={{ gap: 8, marginBottom: 16 }}>
-                <div className="kv"><span>Your tasks this wave</span><span>{myWaveTasks}</span></div>
-                <div className="kv"><span>Total tasks in wave</span><span>{wave.totalTasks}</span></div>
+                <div className="kv"><span>Your tasks this round</span><span>{myWaveTasks}</span></div>
+                <div className="kv"><span>All tasks this round</span><span>{wave.totalTasks}</span></div>
               </div>
               <button disabled={!canClaim || claiming} onClick={handleClaimWave} className="btn-motion" style={{ width: "100%", background: canClaim ? "var(--primary)" : "var(--bg)", border: "none", color: canClaim ? "var(--on-primary)" : "var(--text-dim)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 12, cursor: (canClaim && !claiming) ? "pointer" : "not-allowed" }}>
-                {claiming ? "Confirming…" : prevWaveClaimed ? "Already Claimed" : canClaim ? "Claim Previous Wave Reward" : "No Reward to Claim Yet"}
+                {claiming ? "Confirming…" : prevWaveClaimed ? "Already Claimed" : canClaim ? "Claim last round's bonus" : "No bonus to claim yet"}
               </button>
               {claimError && <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "center", marginTop: 8 }}>{claimError}</div>}
-              <div style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "center", marginTop: 10 }}>Wave advances (~30 days) once anyone calls advanceWave; permissionless</div>
-              <Link href="/wave" style={{ display: "block", textAlign: "center", color: "var(--text)", fontSize: 13, fontWeight: 600, marginTop: 10 }}>View full wave history</Link>
+              <div style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "center", marginTop: 10 }}>A new round starts about every 30 days</div>
+              <Link href="/wave" style={{ display: "block", textAlign: "center", color: "var(--text)", fontSize: 13, fontWeight: 600, marginTop: 10 }}>View past rounds</Link>
             </Panel>
 
             <Panel title="Shortcuts">

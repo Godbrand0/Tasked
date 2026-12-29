@@ -85,7 +85,7 @@ export default function ProfilePage({ params }: { params: Promise<{ address: str
           badges={<>
             <HeroBadge>{user.role === 1 ? ROLE_LABELS.creator : ROLE_LABELS.contributor}</HeroBadge>
             {githubVerified && <HeroBadge>✓ GitHub Verified</HeroBadge>}
-            <HeroBadge>Tier {tier.id} · {tier.label}</HeroBadge>
+            <HeroBadge>{tier.label}</HeroBadge>
             {standing && (
               <span title={standing === "blocked" ? "Taskify has blocked this creator from posting tasks" : "Taskify has received reports that this creator didn't pay as promised"}
                 style={{ padding: "3px 12px", borderRadius: 99, background: "#FFFFFF", color: "#B8253E", fontSize: 12, fontWeight: 700 }}>
@@ -102,7 +102,7 @@ export default function ProfilePage({ params }: { params: Promise<{ address: str
 
         <div className="page-columns">
           <div className="stack">
-            <Panel title="Completed bounties" aside={user.tasksCompleted}>
+            <Panel title="Completed tasks" aside={user.tasksCompleted}>
               {completedTasks.length === 0 ? (
                 <div style={{ textAlign: "center", padding: "28px 0", color: "var(--text-dim)", fontSize: 14 }}>Completed tasks will appear here</div>
               ) : (
@@ -124,7 +124,7 @@ export default function ProfilePage({ params }: { params: Promise<{ address: str
           <div className="stack">
             <Panel title="Public profile">
               <div className="stack" style={{ gap: 10 }}>
-                <div className="kv"><span>Experience tier</span><span>{tier.label}</span></div>
+                <div className="kv"><span>Experience level</span><span>{tier.label}</span></div>
                 <div className="kv"><span>Years of experience</span><span>{tier.years}</span></div>
                 <div className="kv"><span>GitHub</span><span>{githubVerified ? `@${githubHandleOffchain || displayName}` : "Not verified"}</span></div>
                 <div className="kv"><span>Registered</span><span>{user.registeredAt > 0 ? new Date(user.registeredAt * 1000).toLocaleDateString() : "N/A"}</span></div>

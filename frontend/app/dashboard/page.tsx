@@ -77,7 +77,7 @@ export default function DashboardPage() {
     posted: [
       { label: "Tasks Posted", value: String(postedTasks.length) },
       { label: "Active posts", value: String(activePosted.length) },
-      { label: "Escrowed",     value: formatEarnedBreakdown(escrowedTasks) },
+      { label: "Set aside",      value: formatEarnedBreakdown(escrowedTasks) },
     ],
     working: [
       { label: "Tasks Done",   value: String(tasksCompleted) },
@@ -94,7 +94,7 @@ export default function DashboardPage() {
           avatarAlt={displayUsername}
           eyebrow="Welcome back"
           title={username || (address && <Address value={address} />)}
-          badges={<><HeroBadge>{ROLE_LABELS[displayRole]}</HeroBadge>{githubVerified && <HeroBadge>GitHub Verified</HeroBadge>}<HeroBadge>Tier {tier.id} · {tier.label}</HeroBadge></>}
+          badges={<><HeroBadge>{ROLE_LABELS[displayRole]}</HeroBadge>{githubVerified && <HeroBadge>GitHub Verified</HeroBadge>}<HeroBadge>{tier.label}</HeroBadge></>}
           actions={[{ href: "/tasks", label: "Find work" }, { href: "/create", label: "Post a task" }]}
           stats={tasksLoading ? [] : statOrder.flatMap((group) => stats[group])}
         />
@@ -103,14 +103,14 @@ export default function DashboardPage() {
           <div className="stack" style={{ gap: 24 }}>
             <section>
               <div className="panel-head">
-                <h2 className="panel-title">Open bounties for you</h2>
+                <h2 className="panel-title">Open tasks for you</h2>
                 <Link href="/tasks" style={{ fontSize: 13, fontWeight: 600, color: "var(--primary)" }}>See all</Link>
               </div>
               {tasksLoading ? (
                 <div className="stack">{Array.from({ length: 2 }).map((_, i) => <SkeletonCard key={i} />)}</div>
               ) : openForMe.length === 0 ? (
                 <div className="panel">
-                  <EmptyState size="sm" icon={IconSearch} title="Nothing open for your tier right now" description="New bounties show up here as they are posted" />
+                  <EmptyState size="sm" icon={IconSearch} title="Nothing open for your level right now" description="New tasks show up here as they are posted" />
                 </div>
               ) : (
                 <div className="stack">
@@ -161,17 +161,17 @@ export default function DashboardPage() {
               </div>
             </Panel>
 
-            <Panel title={waveLoading ? "Wave" : `Wave #${wave.waveId}`} className="panel-action">
+            <Panel title={waveLoading ? "Monthly bonus" : `Bonus round ${wave.waveId}`} className="panel-action">
               {waveLoading ? (
-                <LoadingState size="sm" label="Loading wave info…" />
+                <LoadingState size="sm" label="Loading bonus info…" />
               ) : (
                 <>
                   <div className="stack" style={{ gap: 8, marginBottom: 16 }}>
                     <div className="kv"><span>Pool</span><span>{formatMUSD(poolAmountHuman)} MUSD</span></div>
-                    <div className="kv"><span>Tasks this wave</span><span>{wave.totalTasks}</span></div>
+                    <div className="kv"><span>Tasks this round</span><span>{wave.totalTasks}</span></div>
                   </div>
                   <Button href="/creator" size="sm" style={{ width: "100%", marginBottom: 10 }}>Claim Reward</Button>
-                  <Link href="/wave" style={{ display: "block", textAlign: "center", color: "var(--text)", fontSize: 13, fontWeight: 600 }}>View wave history</Link>
+                  <Link href="/wave" style={{ display: "block", textAlign: "center", color: "var(--text)", fontSize: 13, fontWeight: 600 }}>View past rounds</Link>
                 </>
               )}
             </Panel>
@@ -179,8 +179,8 @@ export default function DashboardPage() {
             <Panel title="More">
               <Link href={`/profile/${address ?? ""}`} className="link-row"><IconUser size={15} /> Public profile</Link>
               <Link href="/leaderboard" className="link-row"><IconTrophy size={15} /> Leaderboard</Link>
-              <Link href="/support" className="link-row"><IconLandmark size={15} /> Support the grant pool</Link>
-              <Link href="/vote" className="link-row"><IconBallot size={15} /> Vote on grants</Link>
+              <Link href="/support" className="link-row"><IconLandmark size={15} /> Support the community fund</Link>
+              <Link href="/vote" className="link-row"><IconBallot size={15} /> Vote on funding</Link>
               <Link href="/settings" className="link-row"><IconTarget size={15} /> Settings</Link>
             </Panel>
 

@@ -82,7 +82,7 @@ export default function VotePage() {
   if (!connected || !isRegistered) {
     return (
       <PageShell>
-        <Notice icon={<IconBallot size={44} />} title="Grant voting">
+        <Notice icon={<IconBallot size={44} />} title="Community funding votes">
           <p className="page-lead">
             Sign up to vote on grant applications, once approved. See{" "}
             <Link href="/support" style={{ color: "var(--primary)" }}>Support</Link> to deposit into the pool instead.
@@ -97,7 +97,7 @@ export default function VotePage() {
     <PageShell>
       <div className="page">
         <div className="block-primary dash-hero">
-          <h1>Grant voting</h1>
+          <h1>Community funding votes</h1>
           <div style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 4 }}>{user.username || username || (address && <Address value={address} />)}</div>
           <dl className="dash-stats">
             <div>
@@ -125,7 +125,7 @@ export default function VotePage() {
           </div>
         )}
 
-        <h2 className="panel-title">Grant applications</h2>
+        <h2 className="panel-title">Funding requests</h2>
 
         {!canVote && !isApproved && (
           <div className="hint-box" style={{ marginBottom: 16 }}>
@@ -142,7 +142,7 @@ export default function VotePage() {
 
         {grantTasks.length === 0 ? (
           <div className="panel">
-            <EmptyState size="lg" icon={IconBallot} title="No active grant votes right now" />
+            <EmptyState size="lg" icon={IconBallot} title="Nothing to vote on right now" />
           </div>
         ) : (
           <div className="stack">
@@ -168,7 +168,7 @@ export default function VotePage() {
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16, gap: 12 }}>
                     <div style={{ flex: 1 }}>
                       <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
-                        <Badge color="purple">Grant Request</Badge>
+                        <Badge color="purple">Funding request</Badge>
                         <Badge color="orange">{formatMUSD(amountHuman)} MUSD requested</Badge>
                         {votingClosed && passed && !isExecuted && <Badge color="green">✓ Threshold Reached</Badge>}
                         {isExecuted && <Badge color="green">✓ Executed</Badge>}
@@ -216,7 +216,7 @@ export default function VotePage() {
                         onClick={() => handleExecute(task.id)}
                         className="btn-motion"
                         style={{ flex: 1, background: "var(--success)", color: "#FFFFFF", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: executingTaskId === task.id ? "not-allowed" : "pointer", opacity: executingTaskId === task.id ? 0.7 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                        {executingTaskId === task.id ? "Confirming…" : <><IconZap size={14} /> Execute Grant</>}
+                        {executingTaskId === task.id ? "Confirming…" : <><IconZap size={14} /> Release funding</>}
                       </button>
                     </div>
                   ) : (
@@ -226,8 +226,8 @@ export default function VotePage() {
                           {!isApproved
                             ? "Voting is limited to an approved pilot group right now; reach out if you'd like to be added."
                             : currentWeight > BigInt(0)
-                            ? "Your veBTC position was locked after this proposal opened; it doesn't carry weight here."
-                            : "Lock BTC or MEZO on Mezo Earn to unlock voting →"}
+                            ? "Your locked Bitcoin (veBTC) was added after this vote opened, so it doesn't count here."
+                            : "Lock BTC or MEZO on Mezo Earn to be able to vote →"}
                         </div>
                       ) : myVote ? (
                         <div style={{ background: "color-mix(in srgb, var(--success) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)", borderRadius: 10, padding: "12px 16px", textAlign: "center", color: "var(--success)", fontWeight: 700, fontSize: 14 }}>

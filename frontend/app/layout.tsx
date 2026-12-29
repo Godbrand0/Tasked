@@ -31,15 +31,15 @@ const SITE_URL =
   (process.env.NODE_ENV === "production" ? "https://www.taskifybounties.com" : process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000");
 
 const SITE_DESCRIPTION =
-  "Trustless task escrow, community-governed grant funding, and experience-matched or open-to-anyone bounties built on Mezo.";
+  "Post a task or take one on. The pay is set aside first and released when the work is approved.";
 
 export const metadata: Metadata = {
   // Resolves relative URLs in og:image / canonical to absolute ones; link scrapers need absolute URLs.
   metadataBase: new URL(SITE_URL),
-  title: "Taskify: On-Chain Bounties for the Mezo Community",
+  title: "Taskify: get work done, or get paid to do it",
   description: SITE_DESCRIPTION,
-  openGraph: { type: "website", siteName: "Taskify", title: "Taskify: On-Chain Bounties for the Mezo Community", description: SITE_DESCRIPTION },
-  twitter: { card: "summary_large_image", title: "Taskify: On-Chain Bounties for the Mezo Community", description: SITE_DESCRIPTION },
+  openGraph: { type: "website", siteName: "Taskify", title: "Taskify: get work done, or get paid to do it", description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Taskify: get work done, or get paid to do it", description: SITE_DESCRIPTION },
 };
 
 export default function RootLayout({

@@ -287,18 +287,18 @@ export default function CreatePage() {
       <PageShell>
         <Notice
           icon={taskKind === "community" ? <IconMegaphone size={52} /> : fundingType === "self" ? <IconLock size={52} /> : <IconBallot size={52} />}
-          title={heldForReview ? "Task posted, pending review" : taskKind === "community" ? "Community task is live!" : fundingType === "self" ? "Task posted & escrow locked!" : "Grant application submitted!"}
+          title={heldForReview ? "Task posted, pending review" : taskKind === "community" ? "Community task is live!" : fundingType === "self" ? "Task posted and pay set aside!" : "Funding request sent!"}
         >
           <p className="page-lead" style={{ lineHeight: 1.7 }}>
             {taskKind === "community"
-              ? `${numAmount.toLocaleString()} ${currency} is locked in escrow, open for anyone to join. Pick up to ${maxWinners} winners from the submissions whenever you're ready.`
+              ? `${numAmount.toLocaleString()} ${currency} is set aside, and anyone can join. Pick up to ${maxWinners} winners from the submissions whenever you're ready.`
               : fundingType === "self"
-              ? `${numAmount.toLocaleString()} ${currency} is now locked in escrow. Your task is live in the bounty board.`
-              : "Your grant application enters a 3-day community voting period. Voting weight comes from patrons' veBTC position on Mezo Earn."}
+              ? `${numAmount.toLocaleString()} ${currency} is now set aside. Your task is live.`
+              : "Your funding request now goes to a 3-day community vote."}
           </p>
           {heldForReview && (
             <div role="status" style={{ background: "color-mix(in srgb, var(--warning) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--warning) 30%, transparent)", borderRadius: 10, padding: "12px 16px", marginBottom: 24, fontSize: 13, color: "var(--text-muted)", textAlign: "left", lineHeight: 1.6 }}>
-              <strong style={{ color: "var(--text)" }}>Your task is being reviewed.</strong> Something in it matched our content guidelines, so it won&apos;t appear on the bounty board until our team checks it, usually within a day. You&apos;ll get a notification when it&apos;s approved.
+              <strong style={{ color: "var(--text)" }}>Your task is being reviewed.</strong> Something in it matched our content guidelines, so it won&apos;t appear in Find work until our team checks it, usually within a day. You&apos;ll get a notification when it&apos;s approved.
             </div>
           )}
           {descriptionSaveFailed && (
@@ -318,7 +318,7 @@ export default function CreatePage() {
               </Link>
             )}
             <Link href="/tasks" className="btn-motion" style={{ background: createdTaskId !== null ? "var(--neutral-tint)" : "var(--primary)", color: createdTaskId !== null ? "var(--text-muted)" : "var(--on-primary)", fontWeight: createdTaskId !== null ? 600 : 700, fontSize: 14, padding: "12px 24px", borderRadius: 10, textDecoration: "none", border: createdTaskId !== null ? "1px solid var(--border)" : "none" }}>
-              View Bounty Board
+              See open tasks
             </Link>
             <Link href="/creator" className="btn-motion" style={{ background: "var(--bg)", color: "var(--text-muted)", fontWeight: 600, fontSize: 14, padding: "12px 24px", borderRadius: 10, textDecoration: "none", border: "1px solid var(--border)" }}>
               My Dashboard
@@ -336,7 +336,7 @@ export default function CreatePage() {
           <Link href="/creator" style={{ color: "var(--text-dim)", textDecoration: "none" }}>My Dashboard</Link> / Post task
         </div>
         <h1 className="page-title">Post a task</h1>
-        <p className="page-lead">Lock funds in escrow and match the right contributors automatically.</p>
+        <p className="page-lead">Describe the job, set the pay, and choose who does it.</p>
 
         <div className="page-columns">
           <div className="stack">
@@ -346,7 +346,7 @@ export default function CreatePage() {
                 {(["development", "community"] as TaskKind[]).map(kind => (
                   <button key={kind} type="button" aria-pressed={taskKind === kind} onClick={() => handleTaskKindChange(kind)} className="choice">
                     <b>{kind === "development" ? <IconCode size={16} /> : <IconMegaphone size={16} />} {kind === "development" ? "Development" : "Community"}</b>
-                    <span>{kind === "development" ? "One contributor applies, you assign them, they get paid on approval." : "Anyone joins with proof; you pick up to N winners and the payout splits evenly."}</span>
+                    <span>{kind === "development" ? "One freelancer applies, you choose them, and they get paid when you approve." : "Anyone can join by sharing their work. You pick the winners and they share the pay."}</span>
                   </button>
                 ))}
               </div>
@@ -354,17 +354,17 @@ export default function CreatePage() {
                 <div className="choices">
                   {(["self", "grant"] as FundingType[]).map(type => (
                     <button key={type} type="button" aria-pressed={fundingType === type} onClick={() => setFundingType(type)} className="choice">
-                      <b>{type === "self" ? <IconLock size={16} /> : <IconLandmark size={16} />} {type === "self" ? "Self-funded (3% fee)" : "Apply for grant (5% fee)"}</b>
-                      <span>{type === "self" ? "You lock the bounty now." : "Patrons vote on paying it from the pool."}</span>
+                      <b>{type === "self" ? <IconLock size={16} /> : <IconLandmark size={16} />} {type === "self" ? "I'll pay (3% fee)" : "Ask the community fund (5% fee)"}</b>
+                      <span>{type === "self" ? "You set the money aside now." : "The community votes on paying for it."}</span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <div className="hint-box">Community tasks are self-funded only (3% fee); grant-funded community tasks aren't supported yet.</div>
+                <div className="hint-box">You pay for community tasks yourself (3% fee). The community fund can't pay for them yet.</div>
               )}
               {fundingType === "grant" && (
                 <div className="hint-box">
-                  Grant tasks enter a <strong>3-day community voting period</strong>. Voting weight comes from patrons&apos; veBTC position on Mezo Earn, currently limited to an approved pilot group of veBTC holders. If approved, MUSD from the patron pool funds the escrow automatically.
+                  Funding requests get a <strong>3-day community vote</strong>. Voting strength comes from Bitcoin locked on Mezo Earn, and is limited to an invited group of veBTC holders. If it passes, the community fund sets the MUSD aside automatically.
                 </div>
               )}
             </section>
@@ -412,7 +412,7 @@ export default function CreatePage() {
             </Field>
           <Field label="Description" required hint="scope it to a few hours–a couple of days of work">
             <textarea value={description} onChange={e => setDescription(e.target.value)}
-              placeholder="Describe the task scope, deliverables, acceptance criteria, and any technical requirements. Given the bounty size, keep this to a single well-defined fix or improvement (e.g. 'make the dashboard page responsive on mobile') rather than an open-ended feature." rows={8}
+              placeholder="Describe the task scope, deliverables, acceptance criteria, and any technical requirements. Given the pay, keep this to a single well-defined fix or improvement (e.g. 'make the dashboard page responsive on mobile') rather than an open-ended feature." rows={8}
               className="control" style={{ resize: "vertical", fontFamily: "inherit", lineHeight: 1.7, minHeight: 160 }} />
             {description.trim().length > MAX_DESCRIPTION_LENGTH * 0.8 && (
               <div style={{ marginTop: 6, fontSize: 12, color: descriptionTooLong ? "var(--danger)" : "var(--text-dim)", textAlign: "right" }}>
@@ -421,7 +421,7 @@ export default function CreatePage() {
               </div>
             )}
           </Field>
-          <Field label="Tags" hint="Comma separated (helps contributors search and filter)">
+          <Field label="Tags" hint="Comma separated (helps freelancers find it)">
             <input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g. React, Solidity, TypeScript"
               className="control" />
             {tags.trim() && (
@@ -468,7 +468,7 @@ export default function CreatePage() {
 
             <section className="panel stack" style={{ gap: 20 }}>
               <h2 className="panel-title" style={{ marginBottom: 0 }}>Payment and timing</h2>
-          <Field label="Payment Currency" required hint={fundingType === "grant" ? "Grant tasks pay out in MUSD from the patron pool" : undefined}>
+          <Field label="Payment Currency" required hint={fundingType === "grant" ? "Community-funded tasks pay in MUSD" : undefined}>
               <div className="chips">
                 {(["MUSD", "MEZO"] as Currency[]).map(c => (
                   <button key={c} type="button" aria-pressed={currency === c} disabled={fundingType === "grant" && c === "MEZO"} onClick={() => setCurrency(c)} className="chip">
@@ -477,7 +477,7 @@ export default function CreatePage() {
                 ))}
               </div>
             </Field>
-          <Field label={fundingType === "self" ? `Bounty Amount (${currency})` : `Requested Amount (${currency})`} required>
+          <Field label={fundingType === "self" ? `Pay (${currency})` : `Requested Amount (${currency})`} required>
             <div style={{ position: "relative" }}>
               <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 500" min="1"
                 className="control" style={{ paddingRight: 64 }} />
@@ -485,7 +485,7 @@ export default function CreatePage() {
             </div>
           </Field>
           {fundingType === "grant" && (
-            <Field label="Why should this be grant-funded?" required hint="Explain the public good, ecosystem value, and why this can't be self-funded. Patrons use this to vote.">
+            <Field label="Why should the community pay for this?" required hint="Explain the public good, ecosystem value, and why this can't be self-funded. Voters read this.">
               <textarea value={grantJustification} onChange={e => setGrantJustification(e.target.value)}
                 placeholder="e.g. This open-source indexer would eliminate the need for every Mezo dApp to run its own node, saving the ecosystem $500–$2k/month per team..." rows={5}
                 className="control" style={{ resize: "vertical", fontFamily: "inherit", lineHeight: 1.7 }} />
@@ -500,8 +500,8 @@ export default function CreatePage() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginBottom: 16 }}>
                   {(["min", "max"] as const).map(bound => (
                     <div key={bound}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>{bound === "min" ? "Minimum tier" : "Maximum tier"}</div>
-                      <Select label={bound === "min" ? "Minimum tier" : "Maximum tier"} value={bound === "min" ? expMin : expMax} onChange={v => bound === "min" ? setExpMin(v) : setExpMax(v)}
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>{bound === "min" ? "Lowest level" : "Highest level"}</div>
+                      <Select label={bound === "min" ? "Lowest level" : "Highest level"} value={bound === "min" ? expMin : expMax} onChange={v => bound === "min" ? setExpMin(v) : setExpMax(v)}
                         options={TIERS.map(t => ({ value: t.id, label: t.label, hint: t.years, disabled: bound === "max" ? t.id < expMin : t.id > expMax }))} />
                     </div>
                   ))}
@@ -516,7 +516,7 @@ export default function CreatePage() {
             </Field>
           )}
           {taskKind === "community" && (
-            <Field label="Number of Winners" required hint="Owner picks up to this many participants; payout splits evenly">
+            <Field label="Number of Winners" required hint="You pick up to this many people, and they share the pay equally">
               <input type="number" value={maxWinners} onChange={e => setMaxWinners(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} min={1} max={20}
                 className="control" />
               {numAmount >= 1 && (
@@ -538,7 +538,7 @@ export default function CreatePage() {
             </Field>
           )}
           {fundingType === "grant" && (
-            <Field label="Time to Complete (if approved)" required hint="Starts counting from approval, not from today: the 3-day patron vote happens first">
+            <Field label="Time to Complete (if approved)" required hint="Starts counting from approval, not from today: the 3-day vote happens first">
               <Select label="Time allowed for the work" value={workDurationDays} onChange={setWorkDurationDays} options={[7, 14, 30, 60, 90].map(d => ({ value: d, label: `${d} days` }))} />
             </Field>
           )}
@@ -552,14 +552,14 @@ export default function CreatePage() {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, margin: "16px 0", paddingTop: 16, borderTop: "1px solid var(--border)" }}>
               <Row label={`Platform fee (${fee * 100}%)`} value={`−${feeAmt.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`} />
-              <Row label="Contributor receives" value={`${netAmt.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`} bold />
+              <Row label="Freelancer receives" value={`${netAmt.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`} bold />
             </div>
             <p style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 16px" }}>
               {taskKind === "community"
-              ? <>Your wallet will be prompted to transfer <strong>{numAmount || "..."} {currency}</strong> into escrow via <code style={{ fontSize: 12 }}>createCommunityTask</code>. Anyone can join with a proof link; you'll pick up to {maxWinners} winners later via <code style={{ fontSize: 12 }}>selectWinners</code>, which pays everyone in one transaction.</>
+              ? <>You will be asked to confirm setting aside <strong>{numAmount || "..."} {currency}</strong>. It is paid out when you pick winners.</>
               : fundingType === "self"
-              ? <>Your wallet will be prompted to transfer <strong>{numAmount || "..."} {currency}</strong> into escrow via <code style={{ fontSize: 12 }}>createTask</code>. A post-condition asserts the exact amount leaving your account.</>
-              : <>Clicking <strong style={{ color: "var(--text)" }}>Submit Grant Application</strong> calls <code style={{ fontSize: 12 }}>applyForGrant</code>. No {currency} leaves your wallet; community patrons vote on whether to fund from the grant pool.</>}
+              ? <>You will be asked to confirm setting aside <strong>{numAmount || "..."} {currency}</strong>. It is paid out when you approve the work.</>
+              : <>No {currency} leaves your wallet. The community fund pays if the vote passes.</>}
             </p>
             {submitError && (
               <div role="alert" style={{ fontSize: 13, color: "#B8253E", background: "#FFFFFF", borderRadius: 12, padding: "10px 14px", marginBottom: 12 }}>
@@ -568,7 +568,7 @@ export default function CreatePage() {
             )}
             <button disabled={!valid || submitting} onClick={handleSubmit} className="btn-motion"
               style={{ width: "100%", background: valid ? "var(--coral)" : "rgba(23,23,23,0.12)", color: valid ? "var(--ink)" : "var(--text-dim)", fontWeight: 700, fontSize: 15, padding: "15px", borderRadius: 14, border: "none", cursor: valid ? "pointer" : "not-allowed", opacity: submitting ? 0.7 : 1 }}>
-              {submitting ? "Submitting…" : taskKind === "community" ? `Lock ${numAmount || "..."} ${currency} & Open to Community` : fundingType === "self" ? `Lock ${numAmount || "..."} ${currency} & Post Task` : "Submit Grant Application"}
+              {submitting ? "Submitting…" : taskKind === "community" ? `Lock ${numAmount || "..."} ${currency} & Open to Community` : fundingType === "self" ? `Lock ${numAmount || "..."} ${currency} & Post Task` : "Send funding request"}
             </button>
           </div>
         </div>

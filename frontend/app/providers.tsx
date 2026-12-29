@@ -93,7 +93,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         loginMethods: ["email", "google", "wallet"],
         appearance: {
           theme: theme === "dark" ? "dark" : "light",
-          accentColor: "#e00044",
+          accentColor: "#A23E0B",
           logo: "/logo.jpg",
           showWalletLoginFirst: false,
           // Same wording as the site's Sign in / Sign up buttons: one modal does both.

@@ -648,7 +648,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
 
   async function handleRejectSubmission() {
     if (!task) return;
-    if (!confirm("Reject this submission? The contributor won't be paid for this attempt, and the task reopens for someone to pick up (including possibly the same contributor if you reassign them).")) return;
+    if (!confirm("Reject this submission? The freelancer won't be paid for this attempt, and the task reopens for someone to pick up (including possibly the same freelancer if you reassign them).")) return;
     setTxBusy(true);
     setTxError("");
     try {
@@ -685,7 +685,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
       await refetchTask();
       await refetchGrantVote();
     } catch (err) {
-      setTxError(formatContractError(err, "Failed to execute grant"));
+      setTxError(formatContractError(err, "Failed to release the funding"));
     } finally {
       setTxBusy(false);
     }
@@ -863,7 +863,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
             <div style={{ display: "flex", gap: 8, flexShrink: 0, margin: "14px 0" }}>
               <ShareButton
                 url={absoluteUrl(`/tasks/${task.id}`)}
-                title={`${task.title} — ${formatMUSD(task.amount)} ${task.token} bounty on Taskify`}
+                title={`${task.title} — ${formatMUSD(task.amount)} ${task.token} task on Taskify`}
               />
               {!isTaskCreator && <ReportButton taskId={task.id} canReportCreator={appliedOnchain} />}
             </div>
@@ -905,7 +905,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
         <JumpNav
           items={[
             { href: "#section-description", label: "Description" },
-            grantVote && task.status === "GRANT_PENDING" ? { href: "#section-vote", label: "Grant Vote" } : null,
+            grantVote && task.status === "GRANT_PENDING" ? { href: "#section-vote", label: "Funding vote" } : null,
             isCommunity
               ? { href: "#section-participants", label: `Participants${submissionsLoading ? "" : ` (${submissions.length})`}` }
               : isTaskCreator
@@ -1057,7 +1057,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
 
             {/* Grant justification */}
             {task.fundingType === "grant" && task.grantJustification && (
-              <Section title="Why Grant-Funded?">
+              <Section title="Why the community should pay">
                 <div style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.8, fontStyle: "italic" }}>
                   "{task.grantJustification}"
                 </div>
@@ -1069,7 +1069,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               const total = grantVote.votesFor + grantVote.votesAgainst;
               const supportPct = total > BigInt(0) ? Number((grantVote.votesFor * BigInt(1000)) / total) / 10 : 0;
               return (
-                <Section id="section-vote" title="Community Grant Vote">
+                <Section id="section-vote" title="Community vote">
                   <div style={{ marginBottom: 16 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 8 }}>
                       <span style={{ color: "var(--success)", fontWeight: 600 }}>For: {formatVotingWeight(grantVote.votesFor)} vote units</span>
@@ -1099,7 +1099,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
             {isCommunity ? (
               <Section title="How This Task Works">
                 <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.8 }}>
-                  This is a <strong style={{ color: "var(--text)" }}>Community task</strong>: no application, no single assignee. Anyone joins with a proof link, and the owner pays up to <strong style={{ color: "var(--primary)" }}>{maxWinners} winner{maxWinners !== 1 ? "s" : ""}</strong> directly, splitting the escrow evenly between them in one transaction.
+                  This is a <strong style={{ color: "var(--text)" }}>Community task</strong>: no application needed. Anyone joins by sharing a link to their work, and the client pays up to <strong style={{ color: "var(--primary)" }}>{maxWinners} winner{maxWinners !== 1 ? "s" : ""}</strong> directly, splitting the escrow evenly between them in one transaction.
                 </div>
               </Section>
             ) : (
@@ -1187,7 +1187,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                                     return (
                                       <div key={f.id} style={{ marginBottom: 8 }}>
                                         <div style={{ fontSize: 11, color: "var(--text-dim)", marginBottom: 2 }}>
-                                          <strong style={{ color: "var(--text-muted)" }}>{isMine ? "You" : fromOwner ? "Owner" : "Participant"}</strong>
+                                          <strong style={{ color: "var(--text-muted)" }}>{isMine ? "You" : fromOwner ? "Client" : "Participant"}</strong>
                                           {" · "}{formatTimestamp(f.createdAt)}
                                         </div>
                                         <div style={{ fontSize: 13, color: "var(--text-soft)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{f.body}</div>
@@ -1243,7 +1243,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                       <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "center", marginTop: 8 }}>{payError}</div>
                     )}
                     <p style={{ fontSize: 11, color: "var(--text-dim)", textAlign: "center", margin: "8px 0 0", lineHeight: 1.5 }}>
-                      Splits escrow evenly and pays everyone in one transaction.
+                      Shares the pay equally and pays everyone at once.
                     </p>
                   </div>
                 )}
@@ -1437,7 +1437,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
 
             {/* Bounty and deadline (the countdown is hidden once the task is finished) */}
             <div className="block-primary" style={{ padding: 24 }}>
-              <div style={{ fontSize: 13, color: "var(--text-dim)" }}>Bounty</div>
+              <div style={{ fontSize: 13, color: "var(--text-dim)" }}>Pay</div>
               <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1, overflowWrap: "anywhere" }}>
                 {formatMUSD(task.amount)} <span style={{ fontSize: 18, fontWeight: 600 }}>{task.token}</span>
               </div>
@@ -1452,10 +1452,10 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                 {isCommunity ? (
                   <SideRow label={`Split between up to ${maxWinners} winners`} value={`~${formatMUSD(netAmount / maxWinners)} ${task.token} each`} />
                 ) : (
-                  <SideRow label="Contributor receives" value={`${formatMUSD(netAmount)} ${task.token}`} />
+                  <SideRow label="Freelancer receives" value={`${formatMUSD(netAmount)} ${task.token}`} />
                 )}
                 <SideRow label={`Platform fee (${task.fundingType === "self" ? "3" : "5"}%)`} value={`${formatMUSD(fee)} ${task.token}`} />
-                <SideRow label="Funding type" value={task.fundingType === "self" ? "Self-funded" : "Community grant"} />
+                <SideRow label="Funding type" value={task.fundingType === "self" ? "Client pays" : "Community fund"} />
               </div>
             </div>
 
@@ -1498,7 +1498,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                     ) : (
                       <>
                         <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", marginBottom: 12, lineHeight: 1.6 }}>
-                          Paste a link proving your participation (a post, a write-up, anything public). The owner reviews it before picking winners.
+                          Paste a link proving your participation (a post, a write-up, anything public). The client reviews it before picking winners.
                         </p>
                         <input
                           value={proofUrl}
@@ -1533,7 +1533,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               <>
                 {!connected || !isRegistered ? (
                   <SideCard>
-                    <SideCardTitle>Apply for this Bounty</SideCardTitle>
+                    <SideCardTitle>Apply for this task</SideCardTitle>
                     <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
                       Sign up to apply for this task.
                     </p>
@@ -1543,7 +1543,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   </SideCard>
                 ) : !isTaskCreator ? (
                   <SideCard action>
-                    <SideCardTitle>Apply for this Bounty</SideCardTitle>
+                    <SideCardTitle>Apply for this task</SideCardTitle>
                     {/* Slot info — contributors only */}
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 10 }}>
                       <span style={{ color: "var(--text-dim)" }}>{slotsUsed} / {slotsMax} applicants</span>
@@ -1575,7 +1575,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                         {!tierOk && (
                           <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "justify", lineHeight: 1.6, marginBottom: 10 }}>
                             This task needs {minTier.label}{task.experienceMin !== task.experienceMax ? ` to ${maxTier.label}` : ""} experience; your tier is {TIERS[experienceLevel]?.label ?? "unset"}.{" "}
-                            <Link href="/settings" style={{ color: "var(--primary)" }}>Update your experience tier</Link> if that's out of date.
+                            <Link href="/settings" style={{ color: "var(--primary)" }}>Update your experience level</Link> if that's out of date.
                           </div>
                         )}
                         <button
@@ -1589,7 +1589,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                           <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "center", marginTop: 8 }}>{applyError}</div>
                         )}
                         <p style={{ fontSize: 11, color: "var(--text-dim)", textAlign: "center", margin: "8px 0 0", lineHeight: 1.5 }}>
-                          Your experience tier is checked automatically.
+                          Your experience level is checked automatically.
                         </p>
                       </>
                     )}
@@ -1615,7 +1615,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               <SideCard action>
                 <SideCardTitle>In Progress</SideCardTitle>
                 <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
-                  Link the PR you worked on so the owner can review it.
+                  Link the PR you worked on so the client can review it.
                 </p>
                 <label style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: 6 }}>
                   PR link <span style={{ color: "var(--danger)" }}>*</span>
@@ -1650,7 +1650,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               <SideCard style={{ border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)" }}>
                 <SideCardTitle color="var(--success)">Work Submitted</SideCardTitle>
                 <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
-                  The contributor has marked their work as complete. Review and approve to release funds.
+                  The freelancer has marked the work as complete. Review and approve to release funds.
                 </p>
                 {workSubmission && (
                   <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
@@ -1684,7 +1684,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               <SideCard style={{ border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)" }}>
                 <SideCardTitle color="var(--success)">Payment Released</SideCardTitle>
                 <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: workSubmission?.payout_tx_hash ? 14 : 0, lineHeight: 1.6 }}>
-                  {formatMUSD(netAmount)} {task.token} sent to {assigneeDisplayName || assigneeUser.username || (assigneeAddr ? <Address value={assigneeAddr} /> : "the contributor")}.
+                  {formatMUSD(netAmount)} {task.token} sent to {assigneeDisplayName || assigneeUser.username || (assigneeAddr ? <Address value={assigneeAddr} /> : "the freelancer")}.
                 </p>
                 {workSubmission?.payout_tx_hash && (
                   <a
@@ -1693,7 +1693,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                     rel="noopener noreferrer"
                     style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "var(--primary)", textDecoration: "none" }}
                   >
-                    View payout transaction ↗
+                    View payment record ↗
                   </a>
                 )}
               </SideCard>
@@ -1704,7 +1704,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               <SideCard>
                 <SideCardTitle>Manage Task</SideCardTitle>
                 <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", marginBottom: 12, lineHeight: 1.6 }}>
-                  Cancel to refund the remaining escrow (minus the platform fee) back to your wallet.
+                  Cancel to get the remaining money back (minus the fee).
                 </p>
                 <button disabled={txBusy} onClick={handleCancelTask} className="btn-motion" style={{ width: "100%", background: "transparent", border: "1px solid var(--danger)", color: "var(--danger)", fontWeight: 700, fontSize: 13, padding: "10px", borderRadius: 10, cursor: txBusy ? "not-allowed" : "pointer", opacity: txBusy ? 0.7 : 1 }}>
                   {txBusy ? "Confirming…" : "Cancel Task"}
@@ -1716,7 +1716,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
             {/* Grant pending info */}
             {task.status === "GRANT_PENDING" && (
               <SideCard style={{ border: "1px solid color-mix(in srgb, var(--secondary) 19%, transparent)" }}>
-                <SideCardTitle color="var(--secondary-light)">Grant Pending</SideCardTitle>
+                <SideCardTitle color="var(--secondary-light)">Waiting for the vote</SideCardTitle>
                 {grantVote && (() => {
                   const total = grantVote.votesFor + grantVote.votesAgainst;
                   const supportPct = total > BigInt(0) ? Number((grantVote.votesFor * BigInt(1000)) / total) / 10 : 0;
@@ -1745,7 +1745,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                             opacity: txBusy ? 0.7 : 1,
                           }}
                         >
-                          {txBusy ? "Confirming…" : !votingClosed ? "Execute Grant (locked until voting ends)" : passed ? "Execute: Approve Grant →" : "Execute: Reject Grant →"}
+                          {txBusy ? "Confirming…" : !votingClosed ? "Release funding (after voting ends)" : passed ? "Approve the funding →" : "Decline the funding →"}
                         </button>
                       )}
                       {grantVote.executed && (
@@ -1766,7 +1766,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   <Avatar src={assigneeAvatar} alt={assigneeDisplayName || assigneeUser.username || formatAddress(assigneeAddr)} size={36} fontSize={14} gradient="linear-gradient(135deg, var(--secondary-light), var(--secondary))" />
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{assigneeDisplayName || assigneeUser.username || <Address value={assigneeAddr} />}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{isAssignee ? "You" : "Contributor"}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{isAssignee ? "You" : "Freelancer"}</div>
                   </div>
                 </Link>
               </SideCard>
@@ -1774,12 +1774,12 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
 
             {/* Creator */}
             <SideCard>
-              <SideCardTitle>Owner</SideCardTitle>
+              <SideCardTitle>Client</SideCardTitle>
               <Link href={`/profile/${task.creator}`} style={{ display: "flex", alignItems: "center", gap: 10, color: "inherit", textDecoration: "none" }}>
                 <Avatar src={creatorAvatar} alt={task.creatorUsername} size={36} fontSize={14} gradient="linear-gradient(135deg, var(--primary), var(--secondary))" />
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{creatorDisplayName || creatorUser.username || <Address value={task.creator} />}</div>
-                  <div style={{ fontSize: 12, color: "var(--text-dim)" }}>Task owner</div>
+                  <div style={{ fontSize: 12, color: "var(--text-dim)" }}>Posted this task</div>
                 </div>
               </Link>
             </SideCard>

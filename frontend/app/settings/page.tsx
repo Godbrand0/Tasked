@@ -22,13 +22,13 @@ type NotifKey = keyof typeof DEFAULT_NOTIFS;
 const NOTIF_ITEMS: { key: NotifKey; label: string; desc: string }[] = [
   { key: "task_applied",          label: "New Applicant",     desc: "When someone applies to your task" },
   { key: "community_task_joined", label: "Community Join",    desc: "When someone joins your community task" },
-  { key: "task_assigned",         label: "Task Assigned",     desc: "When an owner assigns you to a task" },
-  { key: "work_submitted",        label: "Work Submitted",    desc: "When a contributor submits work on your task" },
+  { key: "task_assigned",         label: "Task Assigned",     desc: "When a client gives you a job" },
+  { key: "work_submitted",        label: "Work Submitted",    desc: "When a freelancer sends in work" },
   { key: "funds_released",        label: "Funds Released",    desc: "When MUSD is released to your wallet" },
   { key: "task_comment",          label: "New Comment",       desc: "When someone comments on your task" },
   { key: "comment_reply",         label: "Comment Reply",     desc: "When someone replies to your comment" },
-  { key: "grant_vote_opened",     label: "Grant Vote Opened", desc: "When a new grant application enters voting" },
-  { key: "wave_reward_ready",     label: "Wave Reward Ready", desc: "When a wave ends and your reward is claimable" },
+  { key: "grant_vote_opened",     label: "Community Vote Opened", desc: "When a new funding request opens for voting" },
+  { key: "wave_reward_ready",     label: "Monthly Bonus Ready", desc: "When a round ends and your bonus can be claimed" },
   { key: "new_dev_task",          label: "New Development tasks", desc: "When anyone posts a new Development task (off by default)" },
   { key: "new_community_task",    label: "New Community tasks",   desc: "When anyone posts a new Community task (off by default)" },
 ];
@@ -337,7 +337,7 @@ function SettingsPageInner() {
     <PageShell>
       <div className="page">
         <h1 className="page-title">Settings</h1>
-        <p className="page-lead" style={{ marginBottom: loadError ? 8 : 24 }}>Manage your profile, experience tier, and notification preferences.</p>
+        <p className="page-lead" style={{ marginBottom: loadError ? 8 : 24 }}>Manage your profile, experience level, and notification preferences.</p>
         {loadError && <p style={{ fontSize: 13, color: "var(--danger)", margin: "0 0 20px" }}>{loadError}</p>}
 
         <div className="side-tabs">
@@ -482,8 +482,8 @@ function SettingsPageInner() {
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {([
-                    { id: "creator" as const, title: "Owner", desc: "You mostly fund and post work.", color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)" },
-                    { id: "contributor" as const, title: "Contributor", desc: "You mostly take on work and get paid.", color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)" },
+                    { id: "creator" as const, title: "Client", desc: "You mostly post work and pay for it.", color: "var(--primary)", bg: "color-mix(in srgb, var(--primary) 9%, transparent)" },
+                    { id: "contributor" as const, title: "Freelancer", desc: "You mostly take on work and get paid.", color: "var(--secondary-light)", bg: "color-mix(in srgb, var(--secondary) 9%, transparent)" },
                   ]).map((r) => {
                     const current = role === r.id;
                     return (
@@ -518,7 +518,7 @@ function SettingsPageInner() {
               <div>
                 <h2 className="panel-title">Experience Level</h2>
                 <p style={{ fontSize: 14, color: "var(--text-dim)", margin: "0 0 24px", lineHeight: 1.6 }}>
-                  Your experience tier gates which Development tasks you can apply to, whatever your role. Updates cost a small network fee and have a ~1 day cooldown.
+                  Your experience level decides which jobs you can apply for, whatever your role. Updates cost a small network fee and have a ~1 day cooldown.
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
                   {TIERS.map((tier) => (
@@ -628,7 +628,7 @@ function SettingsPageInner() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   <div style={{ background: "color-mix(in srgb, var(--danger-strong) 4%, transparent)", border: "1px solid color-mix(in srgb, var(--danger-strong) 19%, transparent)", borderRadius: 12, padding: 20 }}>
                     <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>Cancel All Open Tasks</div>
-                    <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 14 }}>Refunds escrowed MUSD for all {myOpenSelfFundedTasks.length} of your open self-funded tasks. Cannot be undone.</div>
+                    <div style={{ fontSize: 13, color: "var(--text-dim)", marginBottom: 14 }}>Returns the set-aside MUSD for all {myOpenSelfFundedTasks.length} of your open self-funded tasks. Cannot be undone.</div>
                     <button disabled={cancelling || myOpenSelfFundedTasks.length === 0} onClick={handleCancelAll} className="btn-motion" style={{ background: "color-mix(in srgb, var(--danger-strong) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger-strong) 19%, transparent)", color: "var(--danger)", fontWeight: 700, fontSize: 13, padding: "10px 20px", borderRadius: 8, cursor: (cancelling || myOpenSelfFundedTasks.length === 0) ? "not-allowed" : "pointer", opacity: (cancelling || myOpenSelfFundedTasks.length === 0) ? 0.6 : 1 }}>
                       {cancelling ? "Cancelling…" : `Cancel ${myOpenSelfFundedTasks.length || "All"} Open Task${myOpenSelfFundedTasks.length !== 1 ? "s" : ""}`}
                     </button>

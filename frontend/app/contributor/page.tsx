@@ -70,7 +70,7 @@ export default function ContributorPage() {
     try {
       await send("updateExperience", [tierChoice]);
     } catch (err) {
-      setTierError(formatContractError(err, "Failed to update tier. Check the 1-day cooldown."));
+      setTierError(formatContractError(err, "Failed to update your level. Check the 1-day cooldown."));
     } finally {
       setUpdatingTier(false);
     }
@@ -101,7 +101,7 @@ export default function ContributorPage() {
           avatarAlt={displayName}
           eyebrow="Your work"
           title={(connected && isRegistered && username) ? username : (address && <Address value={address} />)}
-          badges={<><HeroBadge>Contributor</HeroBadge><HeroBadge>Tier {myTier} · {TIERS[myTier].label}</HeroBadge></>}
+          badges={<><HeroBadge>Freelancer</HeroBadge><HeroBadge>{TIERS[myTier].label}</HeroBadge></>}
           actions={[{ href: "/tasks", label: "Find work" }]}
           stats={[
             { label: "Tasks completed", value: tasksCompleted },
@@ -175,10 +175,10 @@ export default function ContributorPage() {
             <Panel title="Experience">
               <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "0 0 12px" }}>1-day cooldown after each update.</p>
               <div style={{ marginBottom: 10 }}>
-                <Select label="Experience tier" value={tierChoice} onChange={setTierChoice} options={TIERS.map((t) => ({ value: t.id, label: t.label, hint: t.years }))} />
+                <Select label="Experience level" value={tierChoice} onChange={setTierChoice} options={TIERS.map((t) => ({ value: t.id, label: t.label, hint: t.years }))} />
               </div>
               <button disabled={updatingTier} onClick={handleUpdateTier} className="btn-motion" style={{ width: "100%", background: "var(--text)", border: "none", color: "var(--bg)", fontWeight: 700, fontSize: 14, padding: "11px", borderRadius: 12, cursor: updatingTier ? "not-allowed" : "pointer", opacity: updatingTier ? 0.7 : 1 }}>
-                {updatingTier ? "Confirming…" : "Update Tier"}
+                {updatingTier ? "Confirming…" : "Update level"}
               </button>
               {tierError && <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 8 }}>{tierError}</div>}
             </Panel>

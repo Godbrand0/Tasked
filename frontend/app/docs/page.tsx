@@ -483,7 +483,7 @@ export default function DocsPage() {
   return (
     <DocPage
       title="How Taskify works"
-      lead={<>The full reference. For quick answers, see the <Link href="/faq" style={{ color: "var(--primary)" }}>FAQ</Link> instead.</>}
+      lead={<>The full reference. This is the technical reference and uses the technical names: “Owner” means client, “Contributor” means freelancer, “escrow” means money set aside. For plain answers, see the <Link href="/faq" style={{ color: "var(--primary)" }}>FAQ</Link> instead.</>}
       contents={SECTIONS}
     >
       {SECTIONS.map(s => (
