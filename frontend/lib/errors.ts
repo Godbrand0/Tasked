@@ -50,7 +50,7 @@ const KNOWN_CONTRACT_ERRORS: Record<string, string> = {
 export function formatContractError(err: unknown, fallback: string): string {
   if (err instanceof BaseError) {
     if (err.walk((e) => e instanceof UserRejectedRequestError)) {
-      return "Transaction cancelled.";
+      return "Cancelled.";
     }
 
     const revertError = err.walk((e) => e instanceof ContractFunctionRevertedError);
@@ -59,7 +59,12 @@ export function formatContractError(err: unknown, fallback: string): string {
       if (name && KNOWN_CONTRACT_ERRORS[name]) return KNOWN_CONTRACT_ERRORS[name];
     }
 
-    return err.shortMessage || fallback;
+    // viem's own summaries are written for developers ("Execution reverted…",
+    // "gas required exceeds allowance…"), so only the plain ones get through.
+    const short = err.shortMessage ?? "";
+    if (/insufficient funds/i.test(short)) return "You need a little more BTC to cover the fee.";
+    if (!short || /revert|execution|gas|nonce|rpc|0x|contract|abi|chain/i.test(short)) return fallback;
+    return short;
   }
 
   if (err instanceof Error && err.message && err.message.length < 160 && !err.message.includes("0x")) {

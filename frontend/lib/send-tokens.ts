@@ -77,8 +77,8 @@ const LABELS: Record<string, { out?: string; in?: string }> = {
   approveAndRelease: { in: "Task payout" },
   selectWinners: { in: "Community payout" },
   cancelTask: { in: "Task refund" },
-  createTask: { out: "Task escrow" },
-  createCommunityTask: { out: "Task escrow" },
+  createTask: { out: "Task reward" },
+  createCommunityTask: { out: "Task reward" },
   transfer: { out: "Transfer", in: "Transfer" },
 };
 export function describeMethod(method: string | null | undefined, direction: "in" | "out"): string | null {

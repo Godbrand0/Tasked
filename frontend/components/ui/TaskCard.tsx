@@ -4,6 +4,7 @@ import { formatMUSD } from "@/lib/constants";
 import { Badge, TierRangeBadge, StatusBadge } from "./Badge";
 import Avatar from "./Avatar";
 import Countdown from "./Countdown";
+import EndingSoonBadge from "./EndingSoonBadge";
 import { IconMegaphone } from "@/components/icons";
 import ShareButton from "@/components/ui/ShareButton";
 import { absoluteUrl } from "@/lib/url";
@@ -33,6 +34,7 @@ export default function TaskCard({ task, creatorAvatarUrl, reserveActionSpace = 
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <StatusBadge status={task.status} />
+          <EndingSoonBadge status={task.status} deadline={task.deadline} />
           {community
             ? <Badge color="gray"><IconMegaphone size={12} /> Community · up to {task.maxWinners ?? 1} winner{(task.maxWinners ?? 1) !== 1 ? "s" : ""}</Badge>
             : <TierRangeBadge min={task.experienceMin} max={task.experienceMax} />}

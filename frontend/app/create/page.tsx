@@ -162,7 +162,7 @@ export default function CreatePage() {
     setSubmitError("");
     try {
       const token = tokenAddress(currency);
-      if (!token || !TASKIFY_ADDRESS) throw new Error("Contract not configured");
+      if (!token || !TASKIFY_ADDRESS) throw new Error("Posting isn't available right now.");
       const deadlineTs = deadline ? Math.floor(new Date(deadline).getTime() / 1000) : 0;
 
       let taskId: number | undefined;
@@ -264,7 +264,7 @@ export default function CreatePage() {
 
       setSubmitted(true);
     } catch (err) {
-      setSubmitError(formatContractError(err, "Transaction failed. Please try again."));
+      setSubmitError(formatContractError(err, "Couldn't post your task. Please try again."));
     } finally {
       setSubmitting(false);
     }

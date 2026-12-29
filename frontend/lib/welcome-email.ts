@@ -18,15 +18,15 @@ const NEXT_STEPS: Record<Role, { intro: string; steps: [string, string][]; cta: 
     steps: [
       ["Browse open tasks", "Community tasks are open to everyone. Development tasks match your experience tier."],
       ["Join or apply", "Submit a proof link for a community task, or apply for a development task."],
-      ["Get paid", "When the creator approves your work, the reward is released from escrow to your wallet."],
+      ["Get paid", "When the creator approves your work, the reward is paid straight to your account."],
     ],
     cta: "Browse tasks",
     path: "/tasks",
   },
   creator: {
-    intro: "You're set up as a creator. Post a task, lock the reward in escrow, and pay whoever delivers.",
+    intro: "You're set up as a creator. Post a task, set a reward, and pay whoever delivers.",
     steps: [
-      ["Post a task", "Describe the work and set the reward. It's locked in escrow, so contributors know it's real."],
+      ["Post a task", "Describe the work and set the reward. It's held safely, so contributors know it's real."],
       ["Pick who does it", "Choose an applicant for a development task, or let anyone join a community task."],
       ["Release the reward", "Approve the work and the payment goes straight to the contributor's wallet."],
     ],
@@ -105,7 +105,7 @@ export function finishSignupEmail(opts: { signInWith: "Google" | "email" }): { s
         <ol style="margin: 0 0 22px; padding-left: 20px; font-size: 14px; color: #403D37; line-height: 1.7;">
           <li>Sign in with ${how}.</li>
           <li>Pick your role: contributor or creator.</li>
-          <li>Press <strong>Register on Mezo</strong>.</li>
+          <li>Press <strong>Create account</strong>.</li>
         </ol>
         <a href="${base}/register" style="display: inline-block; background: #E0003F; color: #FFFFFF; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: 700; font-size: 14px;">Finish signing up →</a>
         <p style="margin: 22px 0 0; font-size: 13px; color: #6E6B62; line-height: 1.6;">

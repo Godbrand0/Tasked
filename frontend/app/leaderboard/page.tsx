@@ -153,9 +153,8 @@ function Clients() {
           address,
           username: profile?.displayName || usersByAddress?.[address]?.username || "",
           avatarUrl: profile?.avatarUrl ?? undefined,
-          // On-chain flag is only set at registration (no longer collected there);
-          // GitHub is normally linked off-chain from Settings afterward.
-          githubVerified: (usersByAddress?.[address]?.githubVerified ?? false) || Boolean(profile?.githubHandle),
+          // Only an OAuth-proven handle counts: the on-chain flag is self-set.
+          githubVerified: Boolean(profile?.githubHandle),
           selfFundedTasksPosted: counts[address],
         };
       })

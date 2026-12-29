@@ -1,5 +1,6 @@
 "use client";
 
+import { useOAuthResult, oauthStartUrl } from "@/lib/use-oauth-result";
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
@@ -132,26 +133,21 @@ function RegisterPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [privyReady, privyAuthed, address, getAccessToken, linkedAccountCount]);
 
-  // Read Google profile back from OAuth callback redirect
+  // Google profile + tokens from the OAuth callback (handed over via
+  // /api/auth/result, never the URL). Errors still come back as ?google_error=.
+  const googleResult = useOAuthResult("google");
   useEffect(() => {
-    const googleEmailParam = searchParams.get("google_email");
-    const name = searchParams.get("google_name");
-    const avatar = searchParams.get("google_avatar");
-    const error = searchParams.get("google_error");
+    if (!googleResult?.google_email) return;
+    setGoogleEmail(googleResult.google_email);
+    setGoogleName(googleResult.google_name ?? googleResult.google_email.split("@")[0]);
+    setGoogleAvatar(googleResult.google_avatar ?? "");
+    setGoogleVerified(true);
+    setGasGrant(googleResult.gas_grant ?? "");
+    setLinkProof(googleResult.link_proof ?? "");
+  }, [googleResult]);
 
-    if (googleEmailParam) {
-      setGoogleEmail(googleEmailParam);
-      setGoogleName(name ?? googleEmailParam.split("@")[0]);
-      setGoogleAvatar(avatar ?? "");
-      setGoogleVerified(true);
-      // Short-lived token proving this Google identity — only present when
-      // gas sponsorship is enabled. Used silently by handleRegister to top up
-      // an empty wallet before the registerUser transaction.
-      setGasGrant(searchParams.get("gas_grant") ?? "");
-      setLinkProof(searchParams.get("link_proof") ?? "");
-      // Clean params from URL without triggering navigation
-      window.history.replaceState({}, "", "/register");
-    }
+  useEffect(() => {
+    const error = searchParams.get("google_error");
     if (error) {
       setGoogleError(oauthErrorMessage("Google", error));
       window.history.replaceState({}, "", "/register");
@@ -178,7 +174,7 @@ function RegisterPageInner() {
     setGoogleError("");
     setLinkError("");
     if (privyAuthed) linkGoogle();
-    else window.location.href = "/api/auth/google?return_to=%2Fregister";
+    else if (address) window.location.href = oauthStartUrl("google", address, "/register");
   }
 
   // Mezo gas is BTC — a brand-new wallet can't send registerUser until it
@@ -355,7 +351,7 @@ function RegisterPageInner() {
                     Verify your email <span style={{ color: "var(--danger)" }}>*</span>
                   </div>
                   <div style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.6 }}>
-                    Use Google or any email address. It becomes your Taskify identity, gets you free network fees for your first actions, and is where we send notifications. GitHub and X are optional and can be linked later from Settings.
+                    Use Google or any email address. It's how we recognise you and where we send updates. GitHub and X are optional and can be added later in Settings.
                   </div>
                 </div>
                 {linkError && (
@@ -499,8 +495,8 @@ function RegisterPageInner() {
           {/* Only shown if the wallet has no BTC and we couldn't set it up automatically. */}
           {needsGasHelp && (
             <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, marginBottom: 16 }}>
-              Your wallet needs a small amount of BTC to cover network fees on Mezo.{" "}
-              <Link href="/faq" style={{ color: "var(--primary)", textDecoration: "none" }}>How to get some →</Link>
+              Your account needs a tiny amount of BTC to complete sign-up.{" "}
+              <Link href="/faq" style={{ color: "var(--primary)", textDecoration: "none" }}>How to add some →</Link>
             </div>
           )}
 

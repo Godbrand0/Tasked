@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const reward = `${task.reward} ${task.symbol}`.trim();
   const title = `${clip(task.title, 90)} · ${reward}`;
   const facts = [task.kind + " task", task.status, reward, task.winners ? `up to ${task.winners} winners` : null].filter(Boolean).join(" · ");
-  const description = clip(task.snippet ? `${facts}. ${task.snippet}` : `${facts}. Bounty on Taskify, paid from escrow on Mezo.`, 280);
+  const description = clip(task.snippet ? `${facts}. ${task.snippet}` : `${facts}. Bounty on Taskify.`, 280);
 
   return {
     title,

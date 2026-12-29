@@ -324,7 +324,7 @@ export function useUsersBatchFull(addresses: string[]) {
 export function useProfilesBatch(addresses: string[]) {
   const unique = Array.from(new Set(addresses.map((a) => a.toLowerCase()))).filter(Boolean);
 
-  type BatchProfile = { displayName: string | null; avatarUrl: string | null; githubHandle: string | null; xHandle: string | null };
+  type BatchProfile = { displayName: string | null; avatarUrl: string | null; githubHandle: string | null; xHandle: string | null; identityVerified: boolean };
   return useQuery({
     queryKey: ["taskify", "profilesBatch", unique.join(",")],
     enabled: unique.length > 0,

@@ -1,22 +1,17 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { oauthRedirectUri } from "@/lib/oauth";
 import { mintLinkProof } from "@/lib/link-proof";
+import { failRedirect, readCallback, successRedirect } from "@/lib/oauth-flow";
 
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
-  const state = req.nextUrl.searchParams.get("state");
-
   const cookieVerifier = req.cookies.get("x_oauth_verifier")?.value;
-  const cookieState = req.cookies.get("x_oauth_state")?.value;
-  const storedReturnTo = req.cookies.get("x_oauth_return_to")?.value ?? "";
-  const returnTo = storedReturnTo.startsWith("/") && !storedReturnTo.startsWith("//") ? storedReturnTo : "/register";
+  const { returnTo, address, stateOk } = readCallback(req, "x", "/register");
 
   function fail(reason: string) {
     console.error("[auth/x] callback failed:", reason);
-    const res = NextResponse.redirect(new URL(`${returnTo}?x_error=${reason}`, req.url));
+    const res = failRedirect(req, "x", returnTo, reason);
     res.cookies.delete("x_oauth_verifier");
-    res.cookies.delete("x_oauth_state");
-    res.cookies.delete("x_oauth_return_to");
     return res;
   }
 
@@ -25,8 +20,9 @@ export async function GET(req: NextRequest) {
   const providerError = req.nextUrl.searchParams.get("error");
   if (providerError) return fail(providerError === "access_denied" ? "no_code" : "token_exchange");
 
-  if (!code || !state || !cookieVerifier || !cookieState) return fail("no_code");
-  if (state !== cookieState) return fail("state_mismatch");
+  if (!code || !cookieVerifier) return fail("no_code");
+  if (!stateOk) return fail("state_mismatch");
+  if (!address) return fail("no_wallet");
 
   const clientId = process.env.X_CLIENT_ID;
   const clientSecret = process.env.X_CLIENT_SECRET;
@@ -63,17 +59,12 @@ export async function GET(req: NextRequest) {
 
   const { data: user } = await userRes.json();
 
-  const params = new URLSearchParams({
+  const res = successRedirect(req, "x", returnTo, {
     x_handle: user.username,
     x_name: user.name ?? user.username,
     x_avatar: user.profile_image_url ?? "",
+    link_proof: mintLinkProof("x", { x_handle: user.username, x_display_name: user.name ?? user.username, x_avatar_url: user.profile_image_url ?? null }, address),
   });
-  const proof = mintLinkProof("x", { x_handle: user.username, x_display_name: user.name ?? user.username, x_avatar_url: user.profile_image_url ?? null });
-  if (proof) params.set("link_proof", proof);
-
-  const res = NextResponse.redirect(new URL(`${returnTo}?${params}`, req.url));
   res.cookies.delete("x_oauth_verifier");
-  res.cookies.delete("x_oauth_state");
-  res.cookies.delete("x_oauth_return_to");
   return res;
 }

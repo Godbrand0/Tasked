@@ -224,7 +224,7 @@ export default function VotePage() {
                       {!canVoteThisTask ? (
                         <div className="inset" style={{ textAlign: "center", fontSize: 13, color: "var(--text-dim)" }}>
                           {!isApproved
-                            ? "Voting is limited to an approved pilot group right now; reach out if you'd like to be added."
+                            ? "Voting is invite-only for now. Reach out if you'd like to be added."
                             : currentWeight > BigInt(0)
                             ? "Your locked Bitcoin (veBTC) was added after this vote opened, so it doesn't count here."
                             : "Lock BTC or MEZO on Mezo Earn to be able to vote →"}

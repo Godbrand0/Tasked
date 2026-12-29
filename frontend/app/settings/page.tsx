@@ -1,14 +1,14 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { useOAuthResult, oauthStartUrl } from "@/lib/use-oauth-result";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "wagmi";
 import { useSearchParams } from "next/navigation";
 import PageShell from "@/components/ui/PageShell";
 import Avatar from "@/components/ui/Avatar";
 import { Badge, TierBadge } from "@/components/ui/Badge";
-import { TIERS, ROLE_LABELS, MEZO_NETWORK_NAME } from "@/lib/constants";
+import { TIERS, ROLE_LABELS } from "@/lib/constants";
 import { useWallet } from "@/lib/wallet-context";
-import { TASKIFY_ADDRESS } from "@/lib/taskify";
 import { useAllTasks, useTaskifyTx, useRoleChangeCooldown } from "@/lib/use-taskify";
 import { formatContractError } from "@/lib/errors";
 import { oauthErrorMessage } from "@/lib/oauth-errors";
@@ -40,7 +40,7 @@ const SECTIONS: { id: Section; label: string; icon: React.ComponentType<{ size?:
   { id: "role",          label: "Role",          icon: IconBriefcase },
   { id: "experience",    label: "Experience",    icon: IconAward },
   { id: "notifications", label: "Notifications", icon: IconBell },
-  { id: "wallet",        label: "Wallet",        icon: IconLock },
+  { id: "wallet",        label: "Account",       icon: IconLock },
   { id: "danger",        label: "Danger Zone",   icon: IconAlertTriangle },
 ];
 
@@ -94,90 +94,81 @@ function SettingsPageInner() {
   useEffect(() => setExpTier(experienceLevel), [experienceLevel]);
   useEffect(() => setUsernameInput(username), [username]);
 
-  // Completes the X OAuth flow: the callback route redirects back here with
-  // the verified handle in the query string; linkX then stores it off-chain
-  // (no transaction, same as GitHub).
+  // OAuth results come back via /api/auth/result (see lib/use-oauth-result.ts),
+  // never in the URL; errors still arrive as ?<provider>_error=.
+  const xResult = useOAuthResult("x");
+  const githubResult = useOAuthResult("github");
+  const googleResult = useOAuthResult("google");
+
   useEffect(() => {
-    const error = searchParams.get("x_error");
-    if (error) {
-      window.history.replaceState({}, "", "/settings");
-      setXError(oauthErrorMessage("X", error));
-      return;
+    const errors: [string, "X" | "GitHub" | "Google", (m: string) => void][] = [
+      ["x_error", "X", setXError],
+      ["github_error", "GitHub", setGithubError],
+      ["google_error", "Google", setGoogleError],
+    ];
+    for (const [param, label, setError] of errors) {
+      const error = searchParams.get(param);
+      if (error) {
+        window.history.replaceState({}, "", "/settings");
+        setError(oauthErrorMessage(label, error));
+      }
     }
-    const handle = searchParams.get("x_handle");
-    if (!handle) return;
-    // The OAuth round-trip is a full-page navigation, so the wallet is still
-    // rehydrating on this first render — linkX no-ops without an address.
-    // Keep the query param and let the effect re-run once `address` lands.
-    if (!address) return;
-    const avatar = searchParams.get("x_avatar");
-    window.history.replaceState({}, "", "/settings");
+  }, [searchParams]);
+
+  // Completes the X OAuth flow; linkX stores the handle off-chain. The OAuth
+  // round-trip is a full-page navigation, so wait for the wallet to rehydrate
+  // (linkX no-ops without an address); the effect re-runs once it lands.
+  const xLinked = useRef(false);
+  useEffect(() => {
+    const handle = xResult?.x_handle;
+    if (!handle || !address || xLinked.current) return;
+    xLinked.current = true;
     setXConnecting(true);
     setXError("");
-    linkX(handle, avatar ?? undefined, searchParams.get("link_proof") ?? "").catch((err) => {
+    linkX(handle, xResult.x_avatar ?? undefined, xResult.link_proof ?? "").catch((err) => {
       setXError(formatContractError(err, "Failed to link X"));
     }).finally(() => setXConnecting(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, address]);
+  }, [xResult, address]);
 
   function handleXConnect() {
     setXError("");
-    window.location.href = "/api/auth/x?return_to=%2Fsettings";
+    if (address) window.location.href = oauthStartUrl("x", address, "/settings");
   }
 
   // Completes the GitHub OAuth flow — off-chain only, no on-chain call.
+  const githubLinked = useRef(false);
   useEffect(() => {
-    const error = searchParams.get("github_error");
-    if (error) {
-      window.history.replaceState({}, "", "/settings");
-      setGithubError(oauthErrorMessage("GitHub", error));
-      return;
-    }
-    const handle = searchParams.get("github_handle");
-    if (!handle) return;
-    // Wait for the wallet to rehydrate after the OAuth redirect — linkGithub
-    // no-ops without an address, and wiping the query param first would lose
-    // the handle for good. The effect re-runs when `address` arrives.
-    if (!address) return;
-    const avatar = searchParams.get("github_avatar");
-    window.history.replaceState({}, "", "/settings");
+    const handle = githubResult?.github_handle;
+    if (!handle || !address || githubLinked.current) return;
+    githubLinked.current = true;
     setGithubConnecting(true);
     setGithubError("");
-    linkGithub(handle, avatar ?? undefined, searchParams.get("link_proof") ?? "").catch((err) => {
+    linkGithub(handle, githubResult.github_avatar ?? undefined, githubResult.link_proof ?? "").catch((err) => {
       setGithubError(formatContractError(err, "Failed to link GitHub"));
     }).finally(() => setGithubConnecting(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, address]);
+  }, [githubResult, address]);
 
   function handleGithubConnect() {
     setGithubError("");
-    window.location.href = "/api/auth/github";
+    if (address) window.location.href = oauthStartUrl("github", address, "/settings");
   }
 
   // Completes the Google OAuth flow — off-chain only, for accounts
   // registered before Google became the required identity.
+  const googleLinked = useRef(false);
   useEffect(() => {
-    const error = searchParams.get("google_error");
-    if (error) {
-      window.history.replaceState({}, "", "/settings");
-      setGoogleError(oauthErrorMessage("Google", error));
-      return;
-    }
-    const email = searchParams.get("google_email");
-    if (!email) return;
-    // Wait for the wallet to rehydrate after the OAuth redirect (see the
-    // GitHub effect above) — linkGoogle no-ops without an address.
-    if (!address) return;
-    const name = searchParams.get("google_name");
-    const avatar = searchParams.get("google_avatar");
-    window.history.replaceState({}, "", "/settings");
+    const email = googleResult?.google_email;
+    if (!email || !address || googleLinked.current) return;
+    googleLinked.current = true;
     setGoogleConnecting(true);
     setGoogleError("");
-    linkGoogle(email, name ?? undefined, avatar ?? undefined, searchParams.get("link_proof") ?? "").catch((err) => {
+    linkGoogle(email, googleResult.google_name ?? undefined, googleResult.google_avatar ?? undefined, googleResult.link_proof ?? "").catch((err) => {
       setGoogleError(formatContractError(err, "Failed to link Google"));
     }).finally(() => setGoogleConnecting(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, address]);
+  }, [googleResult, address]);
 
   // Links Google into the Privy login itself (see lib/use-link-google.ts), so
   // signing in with Google or with this wallet reaches the same account.
@@ -596,22 +587,11 @@ function SettingsPageInner() {
             {/* Wallet */}
             {active === "wallet" && (
               <div>
-                <h2 className="panel-title">Wallet</h2>
+                <h2 className="panel-title">Account</h2>
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                   <div className="inset">
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>Connected Address</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>Your address</div>
                     <div style={{ fontSize: 14, color: "var(--text)", fontFamily: "var(--font-geist-mono)", wordBreak: "break-all" }}>{address}</div>
-                  </div>
-                  <div className="inset">
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>Network</div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--success)" }} />
-                      <div style={{ fontSize: 14, color: "var(--text)" }}>{MEZO_NETWORK_NAME}</div>
-                    </div>
-                  </div>
-                  <div className="inset">
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 8 }}>Contract</div>
-                    <div style={{ fontSize: 13, color: "var(--text-dim)", fontFamily: "var(--font-geist-mono)", wordBreak: "break-all" }}>{TASKIFY_ADDRESS ?? "not configured"}</div>
                   </div>
                   <button onClick={() => disconnect()} className="btn-motion" style={{ background: "color-mix(in srgb, var(--danger-strong) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--danger-strong) 19%, transparent)", color: "var(--danger)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, cursor: "pointer", marginTop: 4 }}>
                     Sign out

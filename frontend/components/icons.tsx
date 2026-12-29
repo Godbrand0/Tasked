@@ -1,6 +1,6 @@
 // Shared icon set: Phosphor, duotone. Every icon takes an optional `size`.
 
-import { LockKey as PhLock, ShieldCheck as PhShield, Code as PhCode, GithubLogo as PhGithub, ArrowRight as PhArrow, Check as PhCheck, Coins as PhCoins, UsersThree as PhUsers, Scales as PhVote, CurrencyBtc as PhBitcoin, MagnifyingGlass as PhSearch, ClipboardText as PhClipboard, Copy as PhCopy, Trophy as PhTrophy, Bank as PhLandmark, ListChecks as PhBallot, Megaphone as PhMegaphone, Target as PhTarget, GearSix as PhSettings, HandPalm as PhHandRaised, Waves as PhWaves, PaperPlaneTilt as PhSend, PencilSimple as PhEdit, User as PhUser, Medal as PhAward, Warning as PhAlertTriangle, Briefcase as PhBriefcase, Image as PhImage, Bell as PhBell, Lightning as PhZap, LinkSimple as PhLink, GraduationCap as PhGraduationCap } from "@phosphor-icons/react/dist/ssr";
+import { LockKey as PhLock, ShieldCheck as PhShield, Code as PhCode, GithubLogo as PhGithub, ArrowRight as PhArrow, Check as PhCheck, Coins as PhCoins, UsersThree as PhUsers, Scales as PhVote, CurrencyBtc as PhBitcoin, MagnifyingGlass as PhSearch, ClipboardText as PhClipboard, Copy as PhCopy, Trophy as PhTrophy, Bank as PhLandmark, ListChecks as PhBallot, Megaphone as PhMegaphone, Target as PhTarget, GearSix as PhSettings, HandPalm as PhHandRaised, Waves as PhWaves, PaperPlaneTilt as PhSend, PencilSimple as PhEdit, User as PhUser, Medal as PhAward, Warning as PhAlertTriangle, Briefcase as PhBriefcase, Image as PhImage, Bell as PhBell, Lightning as PhZap, LinkSimple as PhLink, GraduationCap as PhGraduationCap, Hourglass } from "@phosphor-icons/react/dist/ssr";
 
 interface IconProps {
   size?: number;
@@ -108,6 +108,10 @@ export function IconAward({ size = 18 }: IconProps) {
 
 export function IconAlertTriangle({ size = 18 }: IconProps) {
   return <PhAlertTriangle size={size} weight="duotone" />;
+}
+
+export function IconHourglass({ size = 18 }: IconProps) {
+  return <Hourglass size={size} weight="duotone" aria-hidden="true" />;
 }
 
 export function IconBriefcase({ size = 18 }: IconProps) {

@@ -20,6 +20,7 @@ import { formatContractError } from "@/lib/errors";
 import LoadingState from "@/components/ui/LoadingState";
 import EmptyState from "@/components/ui/EmptyState";
 import Countdown from "@/components/ui/Countdown";
+import EndingSoonBadge from "@/components/ui/EndingSoonBadge";
 import { IconSearch, IconMegaphone, IconLink } from "@/components/icons";
 import ShareButton from "@/components/ui/ShareButton";
 import { absoluteUrl } from "@/lib/url";
@@ -1089,7 +1090,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                     </div>
                   </div>
                   <p style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "justify", margin: "0 0 4px", lineHeight: 1.6 }}>
-                    Voting deadline: {formatTimestamp(grantVote.deadline)}. Voting weight comes from veBTC held on Mezo Earn, currently limited to an approved pilot group of veBTC holders.
+                    Voting closes {formatTimestamp(grantVote.deadline)}. Voting is invite-only for now.
                   </p>
                 </Section>
               );
@@ -1099,7 +1100,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
             {isCommunity ? (
               <Section title="How This Task Works">
                 <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.8 }}>
-                  This is a <strong style={{ color: "var(--text)" }}>Community task</strong>: no application needed. Anyone joins by sharing a link to their work, and the client pays up to <strong style={{ color: "var(--primary)" }}>{maxWinners} winner{maxWinners !== 1 ? "s" : ""}</strong> directly, splitting the escrow evenly between them in one transaction.
+                  This is a <strong style={{ color: "var(--text)" }}>Community task</strong>: no application needed. Anyone joins by sharing a link to their work, and the client pays up to <strong style={{ color: "var(--primary)" }}>{maxWinners} winner{maxWinners !== 1 ? "s" : ""}</strong> directly, splitting the pay evenly between them in one go.
                 </div>
               </Section>
             ) : (
@@ -1122,7 +1123,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
               <Section id="section-participants" title={submissionsLoading ? "Participants" : `${submissions.length} Participant${submissions.length !== 1 ? "s" : ""}`}>
                 {task.status === "FUNDS_RELEASED" && (
                   <div style={{ background: "color-mix(in srgb, var(--success) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--success) 19%, transparent)", borderRadius: 10, padding: 14, marginBottom: 16, fontSize: 13, color: "var(--success)", fontWeight: 600, textAlign: "center" }}>
-                    ✓ {submissions.some(s => s.isWinner) ? `${submissions.filter(s => s.isWinner).length} winner${submissions.filter(s => s.isWinner).length !== 1 ? "s" : ""} paid` : "Winners paid"}; escrow released and split automatically
+                    ✓ {submissions.some(s => s.isWinner) ? `${submissions.filter(s => s.isWinner).length} winner${submissions.filter(s => s.isWinner).length !== 1 ? "s" : ""} paid` : "Winners paid"}; the reward has been split between them
                   </div>
                 )}
                 {submissionsLoading ? (
@@ -1152,6 +1153,9 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
                               <Link href={`/profile/${s.address}`} style={{ color: "inherit", textDecoration: "none" }}>
                                 <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{peopleProfiles?.[s.address.toLowerCase()]?.displayName || s.author}</span>
+                                {peopleProfiles && !peopleProfiles[s.address.toLowerCase()]?.identityVerified && (
+                                  <span title="This account hasn't verified an email or Google account, so one person could be behind several accounts like it." style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-dim)", background: "var(--neutral-tint)", padding: "2px 7px", borderRadius: 4, border: "1px solid var(--border)" }}>Unverified</span>
+                                )}
                               </Link>
                               <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(s.createdAt)}</span>
                               {s.isWinner && (
@@ -1280,6 +1284,9 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
                             <Link href={`/profile/${a.address}`} style={{ color: "inherit", textDecoration: "none" }}>
                               <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{peopleProfiles?.[a.address.toLowerCase()]?.displayName || a.author}</span>
+                                {peopleProfiles && !peopleProfiles[a.address.toLowerCase()]?.identityVerified && (
+                                  <span title="This account hasn't verified an email or Google account, so one person could be behind several accounts like it." style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-dim)", background: "var(--neutral-tint)", padding: "2px 7px", borderRadius: 4, border: "1px solid var(--border)" }}>Unverified</span>
+                                )}
                             </Link>
                             <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{formatTimestamp(a.createdAt)}</span>
                             {task.status === "OPEN" && isTaskCreator && (
@@ -1445,7 +1452,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                 <div style={{ marginTop: 12, fontSize: 15, fontWeight: 700 }}>
                   {task.status === "GRANT_PENDING" && grantVote
                     ? <><Countdown deadline={grantVote.deadline} expiredLabel="Voting closed" /> <span style={{ fontWeight: 400, color: "var(--text-dim)" }}>to vote · {formatTimestamp(grantVote.deadline)}</span></>
-                    : <>{task.status === "EXPIRED" ? "Expired" : <Countdown deadline={task.deadline} />} <span style={{ fontWeight: 400, color: "var(--text-dim)" }}>· {formatTimestamp(task.deadline)}</span></>}
+                    : <>{task.status === "EXPIRED" ? "Expired" : <Countdown deadline={task.deadline} />} <span style={{ fontWeight: 400, color: "var(--text-dim)" }}>· {formatTimestamp(task.deadline)}</span> <EndingSoonBadge status={task.status} deadline={task.deadline} /></>}
                 </div>
               )}
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
@@ -1477,7 +1484,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   <SideCard>
                     <SideCardTitle>Join this Task</SideCardTitle>
                     <p style={{ fontSize: 13, color: "var(--text-dim)", textAlign: "justify", marginBottom: 14, lineHeight: 1.6 }}>
-                      Sign up to join; any role works, no experience tier required.
+                      Sign up to join; any role works, no experience level required.
                     </p>
                     <button onClick={connect} className="btn-motion" style={{ width: "100%", background: "var(--primary)", color: "var(--on-primary)", fontWeight: 700, fontSize: 14, padding: "12px", borderRadius: 10, border: "none", cursor: "pointer" }}>
                       Sign in to Join
@@ -1673,7 +1680,7 @@ function TaskDetailPageInner({ params }: { params: Promise<{ id: string }> }) {
                   </button>
                 </div>
                 <p style={{ fontSize: 11, color: "var(--text-dim)", textAlign: "justify", marginTop: 8, lineHeight: 1.5 }}>
-                  Rejecting doesn&apos;t refund you; the escrow stays locked in the task so someone else (or the same contributor, reassigned) can still complete it.
+                  Rejecting doesn&apos;t refund you. The reward stays with the task so someone else (or the same contributor, reassigned) can still complete it.
                 </p>
                 {txError && <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "center", marginTop: 8 }}>{txError}</div>}
               </SideCard>

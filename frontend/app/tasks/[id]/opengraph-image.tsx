@@ -19,7 +19,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: OG.bg, padding: 64 }}>
           <Brand />
           <div style={{ display: "flex", fontSize: 64, fontWeight: 700, color: OG.ink, letterSpacing: -2, lineHeight: 1.1 }}>
-            On-chain bounties for the Mezo community
+            Bounties for builders and communities
           </div>
           <div style={{ display: "flex", fontSize: 28, color: OG.muted }}>taskifybounties.com</div>
         </div>

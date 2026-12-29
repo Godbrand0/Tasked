@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   }
   const proofs = body && "link_proof" in body ? [body.link_proof] : [];
   for (const token of proofs) {
-    const proof = verifyLinkProof(token);
+    const proof = verifyLinkProof(token, address);
     if (!proof) {
       return NextResponse.json({ error: "That account link has expired. Please connect it again." }, { status: 400 });
     }
